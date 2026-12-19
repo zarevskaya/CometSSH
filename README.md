@@ -27,17 +27,19 @@ Un conteneur Docker léger, auto-hébergé, sans rien à installer sur vos serve
 
 ## Installation
 
-Prérequis : **Git**, **Docker** et **Docker Compose**.
+Prérequis : **Docker** et **Docker Compose** (image multi-arch `linux/amd64` & `linux/arm64` publiée sur GHCR).
 
 ```bash
-git clone https://github.com/zarevskaya/CometSSH.git && cd CometSSH
+mkdir -p cometssh && cd cometssh
+curl -fsSLO https://raw.githubusercontent.com/zarevskaya/CometSSH/main/docker-compose.yml
+curl -fsSLO https://raw.githubusercontent.com/zarevskaya/CometSSH/main/.env.example
 cp .env.example .env && chmod 600 .env
 sed -i "s/^MASTER_KEY=$/MASTER_KEY=$(openssl rand -hex 32)/" .env
-docker compose up -d --build
+docker compose up -d
 docker compose logs cometssh    # affiche le code d'installation
 ```
 
-> Vous préférez une archive ? Téléchargez-la sur [Releases](https://github.com/zarevskaya/CometSSH/releases), extrayez-la (`tar -xzf cometssh-0.8.9.tar.gz && cd cometssh`), puis lancez les mêmes commandes.
+> Vous préférez construire l'image localement ? `git clone https://github.com/zarevskaya/CometSSH.git && cd CometSSH`, décommentez `build: .` dans `docker-compose.yml`, puis `docker compose up -d --build`. (Archives aussi disponibles sur [Releases](https://github.com/zarevskaya/CometSSH/releases).)
 
 Ouvrez `http://IP-du-NAS:3077` et suivez l'assistant de première installation (compte admin, 2FA facultative, serveurs ou restauration de sauvegarde, thème).
 
@@ -65,16 +67,13 @@ Ouvrez `http://IP-du-NAS:3077` et suivez l'assistant de première installation (
 Depuis le dossier de CometSSH (celui qui contient `.env` et `data/`) :
 
 ```bash
-docker compose down
 cp -a data data.avant-maj
-git pull
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 docker compose logs cometssh
 ```
 
-Ni `.env` ni `data/` ne sont suivis par Git : vos réglages, votre compte et vos serveurs sont conservés. Supprimez `data.avant-maj` une fois la mise à jour validée.
-
-*(Installé via archive ? Remplacez `git pull` par `tar -xzf ../cometssh-X.Y.Z.tar.gz --strip-components=1` depuis [Releases](https://github.com/zarevskaya/CometSSH/releases).)*
+Vos réglages (`.env`), votre compte et vos serveurs (`data/`) sont conservés. Supprimez `data.avant-maj` une fois la mise à jour validée.
 
 ---
 

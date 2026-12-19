@@ -3,8 +3,9 @@ name: cometssh
 
 services:
   cometssh:
-    build: .
-    image: cometssh   # image construite sur place, nommée comme l'application
+    image: ghcr.io/zarevskaya/cometssh:latest
+    # Pour construire l'image localement : décommentez la ligne suivante
+    # build: .
     container_name: ${CONTAINER_NAME:-cometssh}   # deux installations sur la même machine : un nom différent dans le .env de l'une
     restart: unless-stopped
     init: true   # transmet l'arrêt au serveur et ramasse les processus orphelins
