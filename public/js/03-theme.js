@@ -1,0 +1,296 @@
+/* ---------- Couleur du thème, mode clair/sombre, ambiance, densité et identité ---------- */
+const THEMES = [['jade', 'Jade'], ['ocean', 'Océan'], ['indigo', 'Indigo'], ['amethyst', 'Améthyste'],
+  ['rose', 'Rose'], ['coral', 'Corail'], ['amber', 'Ambre'], ['glacier', 'Glacier']];
+const THEME_SWATCHES = {
+  jade: '#57ad87', ocean: '#4f9fc4', indigo: '#7d87d6', amethyst: '#a27fd1',
+  rose: '#cf7da3', coral: '#d6876c', amber: '#c9a24f', glacier: '#8fa6bd',
+};
+const themeName = id => (THEMES.find(([k]) => k === id) || THEMES[0])[1];
+let appThemeId = THEMES.some(([k]) => k === store.get('theme')) ? store.get('theme') : 'jade';
+let loginThemeId = store.get('loginTheme', 'meme');
+if (loginThemeId !== 'meme' && !THEMES.some(([k]) => k === loginThemeId)) loginThemeId = 'meme';
+let currentScreen = 'login';
+
+function syncEffectiveAccent() {
+  const eff = currentScreen !== 'app' && loginThemeId !== 'meme' ? loginThemeId : appThemeId;
+  document.documentElement.dataset.accent = eff;
+  sky.retint();
+  if (typeof dust !== 'undefined') dust.retint();
+  if (typeof tabs !== 'undefined') for (const t of tabs) if (t.term) t.term.options.theme = termTheme();
+}
+
+function applyTheme(id) {
+  if (!THEMES.some(([k]) => k === id)) id = 'jade';
+  appThemeId = id;
+  store.set('theme', id);
+  syncEffectiveAccent();
+  for (const g of document.querySelectorAll('.swatches:not(.login-swatches)'))
+    for (const b of g.children) { b.setAttribute('aria-checked', b.dataset.id === id); b.tabIndex = b.dataset.id === id ? 0 : -1; }
+  return id;
+}
+
+function applyLoginTheme(id) {
+  if (id !== 'meme' && !THEMES.some(([k]) => k === id)) id = 'meme';
+  loginThemeId = id;
+  store.set('loginTheme', id);
+  syncEffectiveAccent();
+  return id;
+}
+
+// Mode d'affichage : sombre, clair ou automatique (suit le système).
+const UI_MODES = [['dark', 'Sombre'], ['light', 'Clair'], ['auto', 'Automatique']];
+let uiMode = ['dark', 'light', 'auto'].includes(store.get('mode')) ? store.get('mode') : 'dark';
+const lightMedia = window.matchMedia?.('(prefers-color-scheme: light)');
+function applyMode(m) {
+  if (!['dark', 'light', 'auto'].includes(m)) m = 'dark';
+  uiMode = m;
+  store.set('mode', m);
+  const isLight = m === 'light' || (m === 'auto' && !!lightMedia?.matches);
+  document.documentElement.dataset.mode = isLight ? 'light' : 'dark';
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', isLight ? '#f4f5f8' : (AMBIANCES.find(([k]) => k === currentAmbiance()) || AMBIANCES[0])[3]);
+  sky.retint();
+  if (typeof dust !== 'undefined') dust.retint();
+  if (typeof tabs !== 'undefined') for (const t of tabs) if (t.term) t.term.options.theme = termTheme();
+  return m;
+}
+lightMedia?.addEventListener?.('change', () => { if (uiMode === 'auto') applyMode('auto'); });
+
+// Densité d'affichage : confortable ou compacte.
+const UI_DENSITIES = [['comfortable', 'Confortable'], ['compact', 'Compacte']];
+let uiDensity = ['comfortable', 'compact'].includes(store.get('densite')) ? store.get('densite') : 'comfortable';
+function applyDensity(d) {
+  if (!['comfortable', 'compact'].includes(d)) d = 'comfortable';
+  uiDensity = d;
+  store.set('densite', d);
+  document.documentElement.dataset.density = d;
+  return d;
+}
+applyDensity(uiDensity);
+
+// Identité personnalisée (nom + sous-titre).
+const brand = { appName: store.get('appName', ''), subtitle: store.get('subtitle', '') };
+function applyBrand({ appName, subtitle } = {}) {
+  if (appName !== undefined) { brand.appName = String(appName || '').trim().slice(0, 48); store.set('appName', brand.appName); }
+  if (subtitle !== undefined) { brand.subtitle = String(subtitle || '').trim().slice(0, 64); store.set('subtitle', brand.subtitle); }
+  const display = brand.appName || 'CometSSH';
+  document.title = display;
+  const sideName = $('#sideBrandName'); if (sideName) sideName.textContent = display;
+  const customTitle = $('#loginBrandName'), logoImg = $('#loginLogoImg');
+  if (customTitle && logoImg) {
+    if (brand.appName) { customTitle.textContent = brand.appName; customTitle.hidden = false; logoImg.hidden = true; }
+    else { customTitle.hidden = true; logoImg.hidden = false; }
+  }
+  const subEl = $('#loginBrandSub'); if (subEl) subEl.textContent = brand.subtitle || 'Accès sécurisé à votre infrastructure.';
+  return brand;
+}
+applyBrand();
+// Ambiance : le fond de toute l'application. Gardée aussi sur l'appareil pour la page de connexion.
+const AMBIANCES = [['graphite', 'Graphite', 'L’ambiance d’origine : gris anthracite.', '#09090b'], ['nuit', 'Nuit', 'Bleu marine profond, plus froid.', '#070b14'],
+  ['moka', 'Moka', 'Brun chaud, doux pour les yeux le soir.', '#0f0b09'], ['noir', 'Noir pur', 'Noir total, très contrasté ; économise la batterie des écrans OLED.', '#000000']];
+function applyAmbiance(id) {
+  if (!AMBIANCES.some(([k]) => k === id)) id = 'graphite';
+  document.documentElement.dataset.bg = id;
+  store.set('ambiance', id);
+  // Barre du téléphone (application installée) et terminaux ouverts : à la couleur du nouveau fond.
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', AMBIANCES.find(([k]) => k === id)[3]);   // = --bg de style.css
+  if (typeof tabs !== 'undefined') for (const t of tabs) if (t.term) t.term.options.theme = termTheme();
+  for (const b of document.querySelectorAll('.amb')) { b.setAttribute('aria-checked', b.dataset.bg === id); b.tabIndex = b.dataset.bg === id ? 0 : -1; }
+  return id;
+}
+// Transparence des fenêtres (0 à 60 %) : les fonds deviennent translucides et floutent ce qui est derrière
+// (fond d'écran, animation). Les terminaux restent au moins à 70 % opaques.
+const glassNow = () => store.get('glass', 0);
+const glassTerm = hex => {
+  const n = glassNow(); if (!n) return hex;
+  let h = hex.replace('#', ''); if (h.length === 3) h = [...h].map(c => c + c).join('');
+  if (!/^[0-9a-f]{6}$/i.test(h)) return hex;
+  return `rgba(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4, 6), 16)},${Math.max(70, 100 - n) / 100})`;
+};
+function applyGlass(n) {
+  if (!Number.isInteger(n) || n < 0 || n > 60 || n % 5) n = 0;
+  const root = document.documentElement;
+  root.classList.toggle('glass', n > 0);
+  root.style.setProperty('--opq', (100 - n) + '%'); root.style.setProperty('--opq-term', Math.max(70, 100 - n) + '%');
+  store.set('glass', n);
+  if (typeof tabs !== 'undefined') for (const t of tabs) if (t.term) t.term.options.theme = termTheme();
+  return n;
+}
+applyGlass(glassNow());
+// Transparence propre à la fenêtre de connexion (0 = opaque → 100 % = transparente sans flou, 85 % par défaut).
+const loginGlassNow = () => store.get('loginGlass', 85);
+function applyLoginGlass(n) {
+  if (!Number.isInteger(n) || n < 0 || n > 100 || n % 5) n = 85;
+  document.documentElement.style.setProperty('--login-a', String((100 - n) / 100));
+  store.set('loginGlass', n);
+  return n;
+}
+applyLoginGlass(loginGlassNow());
+// Fond d'écran (application + page de connexion) : assombrissement et flou réglables.
+const fond = { img: null, sombre: 30, flou: 0 };
+const loginFond = { img: null, sombre: 30, flou: 0 };
+const WP_TYPES = ['image/png', 'image/jpeg', 'image/webp'], WP_MAX = 5 * 1024 * 1024;
+const wpUrl = (img, slot = 'app') => `${slot === 'login' ? '/api/wallpaper/login' : '/api/wallpaper'}?v=${encodeURIComponent(img.v)}`;
+function applyFond(p = {}) {
+  Object.assign(fond, p);
+  const b = $('#backdrop');
+  b.querySelector('.wp').style.backgroundImage = fond.img ? `url("${wpUrl(fond.img, 'app')}")` : '';
+  b.classList.toggle('has-img', !!fond.img);
+  b.style.setProperty('--wp-dim', String(fond.sombre / 100)); b.style.setProperty('--wp-blur', fond.flou + 'px');
+  for (const prev of document.querySelectorAll('.wp-prev[data-slot="app"]')) {
+    prev.style.backgroundImage = fond.img ? `url("${wpUrl(fond.img, 'app')}")` : ''; prev.style.setProperty('--wp-dim', fond.img ? String(fond.sombre / 100) : '0');
+    prev.style.filter = fond.flou ? `blur(${Math.min(fond.flou, 6) / 2}px)` : '';
+  }
+  return fond;
+}
+function applyLoginFond(p = {}) {
+  Object.assign(loginFond, p);
+  const sp = $('#space');
+  if (sp) {
+    const imgEl = sp.querySelector('.login-wp');
+    if (imgEl) imgEl.style.backgroundImage = loginFond.img ? `url("${wpUrl(loginFond.img, 'login')}")` : '';
+    sp.classList.toggle('has-login-wp', !!loginFond.img);
+    sp.style.setProperty('--lwp-dim', String(loginFond.sombre / 100));
+    sp.style.setProperty('--lwp-blur', loginFond.flou + 'px');
+  }
+  for (const prev of document.querySelectorAll('.wp-prev[data-slot="login"]')) {
+    prev.style.backgroundImage = loginFond.img ? `url("${wpUrl(loginFond.img, 'login')}")` : ''; prev.style.setProperty('--wp-dim', loginFond.img ? String(loginFond.sombre / 100) : '0');
+    prev.style.filter = loginFond.flou ? `blur(${Math.min(loginFond.flou, 6) / 2}px)` : '';
+  }
+  return loginFond;
+}
+const currentAmbiance = () => document.documentElement.dataset.bg || 'graphite';
+applyAmbiance(store.get('ambiance', 'graphite'));
+applyMode(uiMode);
+async function saveAmbiance(id) {
+  try { await api('/api/settings', 'PUT', { ambiance: id }); return true; } catch (err) { toast(err.message, 'error'); return false; }
+}
+function ambiancePicker(onPick) {
+  const box = el('div', { className: 'amb-pick', role: 'radiogroup', 'aria-label': 'Ambiance' }, ...AMBIANCES.map(([id, label, text]) => {
+    const b = el('button', { type: 'button', className: 'amb', role: 'radio', onclick: () => onPick(applyAmbiance(id)) },
+      el('span', { className: 'amb-mini', ariaHidden: 'true' }, el('i'), el('b')),
+      el('strong', {}, icon('check'), label), el('small', { textContent: text }));
+    b.dataset.bg = id; b.setAttribute('aria-checked', id === currentAmbiance()); b.tabIndex = id === currentAmbiance() ? 0 : -1;
+    return b;
+  }));
+  box.onkeydown = e => {
+    const keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+    if (!keys[e.key]) return;
+    e.preventDefault();
+    const i = AMBIANCES.findIndex(([k]) => k === currentAmbiance()), n = AMBIANCES.length;
+    const next = AMBIANCES[(i + keys[e.key] + n) % n][0];
+    onPick(applyAmbiance(next)); box.querySelector(`[data-bg="${next}"]`)?.focus();
+  };
+  return box;
+}
+const currentTheme = () => appThemeId;
+applyTheme(appThemeId);
+// Halos de lumière, réglables séparément : page de connexion (nébuleuse, étoiles, logo), icônes des serveurs
+// (avatars, points de connexion, accueil). Un ancien réglage booléen vaut pour les deux.
+const glowOf = v => v === false ? { login: false, hosts: false } : v && typeof v === 'object' ? { login: v.login !== false, hosts: v.hosts !== false } : { login: true, hosts: true };
+function applyGlow(v) {
+  const g = glowOf(v), root = document.documentElement;
+  root.classList.toggle('no-glow-login', !g.login);
+  root.classList.toggle('no-glow-hosts', !g.hosts);
+  store.set('glow', g);
+  sky.retint();
+  for (const s of document.querySelectorAll('.glow-switch')) s.checked = g[s.dataset.zone];
+  return g;
+}
+const glowNow = () => ({ login: !document.documentElement.classList.contains('no-glow-login'), hosts: !document.documentElement.classList.contains('no-glow-hosts') });
+applyGlow(store.get('glow', true));
+
+/* Catalogue de personnalisation commun à CometSSH, Dockage et Cloud : teinte des panneaux, fonds prédéfinis (application et
+   page de connexion), couleur des icônes, effet des barres de progression. Mêmes identifiants partout (validés côté serveur). */
+const UI_SURFACES = [['default', 'Neutre', 'var(--bg2)'], ['accent', 'Assortie à l’accent', 'rgba(var(--acc-rgb),.35)'], ['navy', 'Bleu nuit', '#0c2340'],
+  ['indigo', 'Indigo', '#1e1b4b'], ['emerald', 'Émeraude', '#06332a'], ['amber', 'Ambre chaud', '#35220a'],
+  ['rose', 'Bordeaux', '#381220'], ['carbon', 'Carbone', '#09090b']];
+const UI_BG_PRESETS = [
+  ['none', 'Uni', 'none', ''],
+  ['aurora', 'Aurore', 'radial-gradient(ellipse at 25% 0%,rgba(var(--acc-rgb),.36),transparent 70%),radial-gradient(ellipse at 85% 20%,rgba(var(--acc2-rgb),.26),transparent 70%)', ''],
+  ['mesh', 'Halo', 'radial-gradient(circle at 20% 20%,rgba(var(--acc-rgb),.34),transparent 55%),radial-gradient(circle at 80% 80%,rgba(var(--acc2-rgb),.28),transparent 55%)', ''],
+  ['sunset', 'Crépuscule', 'radial-gradient(circle at 20% 15%,rgba(251,146,60,.45),transparent 60%),radial-gradient(circle at 82% 30%,rgba(244,63,94,.4),transparent 60%),radial-gradient(circle at 50% 95%,rgba(99,102,241,.35),transparent 65%)', ''],
+  ['ocean', 'Abysse', 'radial-gradient(circle at 18% 20%,rgba(6,182,212,.45),transparent 60%),radial-gradient(circle at 82% 80%,rgba(16,185,129,.35),transparent 60%),radial-gradient(circle at 50% 50%,rgba(37,99,235,.35),transparent 65%)', ''],
+  ['forest', 'Forêt', 'radial-gradient(circle at 25% 15%,rgba(16,185,129,.42),transparent 62%),radial-gradient(circle at 80% 85%,rgba(132,204,22,.28),transparent 60%)', ''],
+  ['cosmos', 'Cosmos', 'radial-gradient(1.5px 1.5px at 30% 35%,color-mix(in srgb,var(--text) 75%,transparent),transparent),radial-gradient(1.2px 1.2px at 72% 28%,color-mix(in srgb,var(--text) 65%,transparent),transparent),radial-gradient(circle at 25% 20%,rgba(139,92,246,.48),transparent 60%),radial-gradient(circle at 80% 85%,rgba(56,189,248,.35),transparent 60%)', ''],
+  ['grid', 'Trame', 'linear-gradient(to right,rgba(148,163,184,.25) 1px,transparent 1px),linear-gradient(to bottom,rgba(148,163,184,.25) 1px,transparent 1px)', '12px 12px'],
+  ['dots', 'Points', 'radial-gradient(rgba(148,163,184,.4) 1px,transparent 1px),radial-gradient(ellipse at 50% 0%,rgba(var(--acc-rgb),.32),transparent 70%)', '10px 10px,100% 100%'],
+];
+const UI_ITEM_COLORS = [['accent', 'Assortie à l’accent', 'var(--acc)'], ['amber', 'Ambre', '#fbbf24'], ['sky', 'Bleu', '#38bdf8'],
+  ['violet', 'Violet', '#a78bfa'], ['emerald', 'Émeraude', '#34d399'], ['cyan', 'Turquoise', '#22d3ee'],
+  ['rose', 'Corail', '#fb7185'], ['slate', 'Ardoise', '#94a3b8']];
+const UI_PROGRESS = [['aucun', 'Sobre', 'Dégradé simple aux couleurs du thème, sans animation.'],
+  ['shimmer', 'Reflet glissant', 'Un éclat lumineux doux qui parcourt la barre.'],
+  ['pulse', 'Pointe lumineuse', 'Une lueur qui respire au bout de la progression.'],
+  ['rayures', 'Rayures animées', 'Fines bandes obliques qui avancent en continu.'],
+  ['flux', 'Dégradé fluide', 'Les couleurs du thème qui ondulent doucement.'],
+  ['neon', 'Reflet + pointe', 'Reflet glissant et pointe lumineuse combinés.']];
+const uiPick = (list, id, fallback) => (list.some(([k]) => k === id) ? id : fallback);
+let bgPresetId = uiPick(UI_BG_PRESETS, store.get('bgPreset'), 'none');
+let loginBgPresetId = store.get('loginBgPreset') === 'meme' ? 'meme' : uiPick(UI_BG_PRESETS, store.get('loginBgPreset'), 'meme');
+// Couche de dégradé derrière l'application et derrière la page de connexion (masquée si une image de fond est choisie).
+function paintPreset(host, id) {
+  let layer = host.querySelector(':scope > .preset');
+  const p = UI_BG_PRESETS.find(([k]) => k === id);
+  if (!p || id === 'none') { layer?.remove(); return; }
+  if (!layer) { layer = document.createElement('div'); layer.className = 'preset'; layer.setAttribute('aria-hidden', 'true'); host.prepend(layer); }
+  layer.style.backgroundImage = p[2]; layer.style.backgroundSize = p[3];
+}
+function syncPresets() {
+  const app = document.querySelector('#backdrop'), space = document.querySelector('#space');
+  if (app) paintPreset(app, bgPresetId);
+  if (space) paintPreset(space, loginBgPresetId === 'meme' ? bgPresetId : loginBgPresetId);
+}
+function applyBgPreset(id) { bgPresetId = uiPick(UI_BG_PRESETS, id, 'none'); store.set('bgPreset', bgPresetId); syncPresets(); return bgPresetId; }
+function applyLoginBgPreset(id) { loginBgPresetId = id === 'meme' ? 'meme' : uiPick(UI_BG_PRESETS, id, 'meme'); store.set('loginBgPreset', loginBgPresetId); syncPresets(); return loginBgPresetId; }
+function applySurface(id) {
+  id = uiPick(UI_SURFACES, id, 'default');
+  document.documentElement.dataset.surface = id; store.set('surface', id);
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--s0').trim() || '#09090b');
+  if (typeof tabs !== 'undefined') for (const t of tabs) if (t.term) t.term.options.theme = termTheme();
+  return id;
+}
+function applyItemColor(id) { id = uiPick(UI_ITEM_COLORS, id, 'accent'); document.documentElement.dataset.itemColor = id; store.set('itemColor', id); return id; }
+function applyProgress(id) { id = uiPick(UI_PROGRESS, id, 'shimmer'); document.documentElement.dataset.progress = id; store.set('progress', id); return id; }
+const surfaceNow = () => document.documentElement.dataset.surface || 'default';
+const itemColorNow = () => document.documentElement.dataset.itemColor || 'accent';
+const progressNow = () => document.documentElement.dataset.progress || 'shimmer';
+applySurface(store.get('surface', 'default')); applyItemColor(store.get('itemColor', 'accent')); applyProgress(store.get('progress', 'shimmer'));
+syncPresets();
+
+// Pastilles + aperçu miniature de l'application dans la couleur choisie
+function themePicker(root, onPick) {
+  const sw = $('.swatches', root);
+  sw.setAttribute('role', 'radiogroup'); sw.setAttribute('aria-label', 'Couleur du thème');
+  sw.replaceChildren(...THEMES.map(([id, label]) => {
+    const dot = el('span', { className: 'sw-dot' }, icon('check'));
+    dot.dataset.accent = id;
+    const b = el('button', { type: 'button', className: 'swatch', onclick: () => onPick(applyTheme(id)) }, dot, el('span', { textContent: label }));
+    b.dataset.id = id; b.setAttribute('role', 'radio');
+    return b;
+  }));
+  sw.onkeydown = e => {
+    const dir = { ArrowRight: 1, ArrowDown: 2, ArrowLeft: -1, ArrowUp: -2 }[e.key];
+    if (!dir) return;
+    e.preventDefault();
+    const i = THEMES.findIndex(([k]) => k === currentTheme()), n = THEMES.length;
+    const b = sw.children[(i + dir + n) % n]; b.click(); b.focus();
+  };
+  const host = (name, on) => el('div', { className: 'tp-host' + (on ? ' on' : '') }, el('span', { className: 'dot' }), el('span', { textContent: name }));
+  const line = w => el('span', { className: 'tp-line', style: `width:${w}%` });
+  const mark = el('span', { className: 'mark' }); mark.innerHTML = '<svg viewBox="0 0 24 24"><use href="#i-mark"/></svg>';
+  $('.tp-slot', root).replaceChildren(el('div', { className: 'tpreview', ariaHidden: 'true' },
+    el('div', { className: 'tp-side' }, el('div', { className: 'tp-brand' }, mark, 'CometSSH'),
+      host('nas', true), host('pihole'), host('vps'), line(70), line(48)),
+    el('div', { className: 'tp-main' },
+      el('div', { className: 'tp-tabs' }, el('span', { className: 'tp-tab on' }, icon('terminal'), 'nas'), el('span', { className: 'tp-tab' }, icon('folder'), 'Fichiers')),
+      el('div', { className: 'tp-term' },
+        el('p', {}, el('span', { className: 'tp-acc', textContent: 'admin@nas' }), el('span', { className: 'tp-dim', textContent: ':~$ ' }), 'uptime'),
+        el('p', { className: 'tp-dim', textContent: ' 10:42 up 37 days, load 0.08' }),
+        el('p', {}, el('span', { className: 'tp-acc', textContent: 'admin@nas' }), el('span', { className: 'tp-dim', textContent: ':~$ ' }), el('span', { className: 'tp-cur' }))),
+      el('div', { className: 'tp-foot' }, el('span', { className: 'tp-btn ghost', textContent: 'Annuler' }), el('span', { className: 'tp-btn', textContent: 'Connexion' })))));
+  applyTheme(currentTheme());
+}
+async function saveTheme(id) {
+  try { await api('/api/settings', 'PUT', { theme: id }); return true; } catch (err) { toast(err.message, 'error'); return false; }
+}
+
