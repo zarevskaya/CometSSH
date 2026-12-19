@@ -80,7 +80,7 @@ Ni `.env` ni `data/` ne sont suivis par Git : vos réglages, votre compte et vos
 
 ## Variables d'environnement
 
-Tout se règle dans `.env` (modèle : [`.env.example`](.env.example)) ou via l'assistant **Paramètres › Sécurité › Préparer le fichier .env…** :
+Tout se règle dans `.env` (modèle : [`.env.example`](.env.example)) — et, une fois CometSSH installé, vous pouvez aussi ajuster ces réglages via **Paramètres › Sécurité › Préparer le fichier .env…** :
 
 | Variable | Défaut | Rôle |
 |---|---|---|
