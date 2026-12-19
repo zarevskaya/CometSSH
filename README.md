@@ -1,10 +1,22 @@
-<p align="center"><img src="public/brand/logo.webp" width="420" alt="CometSSH"></p>
+<p align="center"><img src="public/brand/logo.webp" width="380" alt="CometSSH"></p>
 
-# CometSSH
+<h1 align="center">CometSSH</h1>
 
-Vos serveurs SSH et leurs fichiers, depuis le navigateur.
+<p align="center">Vos serveurs SSH et leurs fichiers, depuis le navigateur.<br>
+Un conteneur Docker léger, auto-hébergé, sans rien à installer sur vos serveurs.</p>
 
-Installation (Git, Docker et Docker Compose requis) :
+<p align="center">
+  <a href="https://github.com/zarevskaya/CometSSH/releases"><img src="https://img.shields.io/badge/version-0.8.9-blue" alt="Version 0.8.9"></a>
+  <img src="https://img.shields.io/badge/Docker-Compose-2496ED" alt="Docker Compose">
+  <img src="https://img.shields.io/badge/Node.js-%E2%89%A522-339933" alt="Node.js >= 22">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-lightgrey" alt="Licence MIT"></a>
+</p>
+
+---
+
+## Installation
+
+Prérequis : **Git**, **Docker** et **Docker Compose**.
 
 ```bash
 git clone https://github.com/zarevskaya/CometSSH.git && cd CometSSH
@@ -14,72 +26,32 @@ docker compose up -d --build
 docker compose logs cometssh    # affiche le code d'installation
 ```
 
-Ou depuis une archive téléchargée sur la page [Releases](https://github.com/zarevskaya/CometSSH/releases) (`tar -xzf cometssh-0.8.9.tar.gz && cd cometssh`, puis les mêmes commandes).
+> Vous préférez une archive ? Téléchargez-la sur [Releases](https://github.com/zarevskaya/CometSSH/releases), extrayez-la (`tar -xzf cometssh-0.8.9.tar.gz && cd cometssh`), puis lancez les mêmes commandes.
 
-Ouvrir http://IP-du-NAS:3077 depuis n'importe quel PC du réseau local. **En HTTP, rien n'est chiffré** : c'est fortement déconseillé hors environnement de test. CometSSH le laisse possible, mais affiche d'abord un écran qui explique les risques (mots de passe, codes 2FA, session et terminaux en clair ; session visible des autres applis de la même machine) et demande de confirmer (choix retenu 30 jours sur ce navigateur ; un rappel « Connexion non chiffrée » reste dans le menu). Pour un usage réel : un domaine en HTTPS derrière un reverse proxy (`DOMAIN`), ou un VPN. L'assistant de première installation demande le code affiché dans les journaux, puis :
+Ouvrez `http://IP-du-NAS:3077` et suivez l'assistant de première installation (compte admin, 2FA facultative, serveurs ou restauration de sauvegarde, thème).
 
-1. crée le compte administrateur (identifiant + mot de passe de 12 caractères minimum) ;
-2. propose la double authentification (facultative, possible plus tard) ;
-3. propose d'ajouter des serveurs et de tester leur connexion, **ou de restaurer une sauvegarde** (CometSSH ou Bastion, serveur par serveur, sans quitter l'assistant) ;
-4. fait choisir la couleur du thème (8 accents, modifiable ensuite dans Paramètres › Apparence) ;
-5. affiche un récapitulatif et jusqu'à trois prochaines étapes adaptées (passer en HTTPS, activer la double authentification, faire une première sauvegarde, installer l'application), chacune ouvrant directement le bon réglage.
+> **Important :** gardez précieusement `MASTER_KEY` (sans elle, les identifiants enregistrés sont illisibles). Pour un usage réel, utilisez un domaine en **HTTPS** (`DOMAIN`) derrière un reverse proxy, ou un **VPN**.
 
-- Le code d'installation change à chaque démarrage tant que le compte n'existe pas, et n'est plus demandé ensuite. Sans lui, personne ne peut s'approprier une instance fraîchement installée.
-- Mot de passe oublié : arrêter le conteneur, supprimer la clé `admin` de `data/db.json` (les serveurs sont conservés), redémarrer : l'assistant réapparaît.
-- Installation existante avec `APP_PASSWORD` : elle continue de fonctionner (mot de passe seul, sans identifiant) tant qu'aucun compte n'a été créé.
-- `data/` appartient à `PUID:PGID` (1000 par défaut). Pour un autre utilisateur de l'hôte, ajoutez `PUID=$(id -u lui)` et `PGID=$(id -g lui)` dans `.env` ; le conteneur règle les droits au démarrage.
-- Gardez MASTER_KEY : sans elle, les identifiants enregistrés sont illisibles.
-- Ancien nom : Bastion. Le projet Docker s'appelle désormais `cometssh` (conteneur `cometssh`), quel que soit le nom du dossier. En venant d'une version nommée Bastion, arrêter d'abord l'ancien conteneur : `docker compose -p bastion down --remove-orphans` (remplacer `bastion` par le début du nom affiché par `docker ps`, par exemple `bastion` pour `bastion-cometssh-1`), puis `docker compose up -d --build`. Données, réglages, préférences du navigateur et anciennes sauvegardes restent valables.
-- Sauvegarde : le fichier `.env` et le dossier `data/` (`db.json` : compte, serveurs, réglages ; `log.json` : journal d'activité, 2 000 derniers évènements). Lors d'une mise à jour qui change le format des données, une copie `db.json.vN.bak` est faite automatiquement avant la conversion.
-- Paramètres › Sauvegarde : exporter dans un fichier `.json`, au choix, les serveurs (tous, ou seulement certains : « Choisir… » les range par groupe, un groupe se coche d'un clic ; avec ou sans leurs identifiants) et/ou les réglages (thème, halos, groupes, durées des sessions), puis les restaurer ici ou sur une autre installation. Les identifiants sont chiffrés avec une phrase de passe choisie à l'export (scrypt + AES-256-GCM) : le fichier ne dépend pas de MASTER_KEY, et sans la phrase les identifiants sont illisibles. À la restauration, on choisit ce qu'on reprend, et pour les serveurs déjà présents (même adresse, port et utilisateur) : les laisser, les mettre à jour ou tout remplacer. Le fichier est vérifié en entier avant toute modification. Le compte administrateur n'est jamais exporté. Un serveur restauré sans identifiants est à compléter avec « Modifier ». Notifications (case « Notifications ») : adresse Gotify, serveur d'envoi des e-mails, destinataires et évènements choisis ; le jeton Gotify et le mot de passe e-mail n'y sont que si le fichier a une phrase de passe (identifiants ou « Chiffrer tout le fichier »), chiffrés avec elle. Restaurées, elles remplacent celles d'ici, avec les mêmes contrôles que Paramètres › Notifications (HTTPS pour Gotify…). Sans jeton ou mot de passe dans le fichier, ceux d'ici sont gardés s'ils servent à la même adresse ; sinon le canal est à compléter (Paramètres › Notifications le signale, et rien n'est envoyé en attendant).
-- Sauvegarde automatique (Paramètres › Sauvegarde) : coupée par défaut. Vous choisissez quand (chaque jour ou chaque semaine à l'heure voulue, ou toutes les 1 à 12 heures), combien de fichiers garder et une phrase de passe. Chaque fichier est une sauvegarde complète (serveurs avec identifiants, réglages, notifications) entièrement chiffrée par cette phrase, dans `data/sauvegardes/` : restaurable sur n'importe quelle installation, même sans le `.env` d'origine. Rien de changé depuis la dernière : pas de nouveau fichier. Un échec est signalé par Gotify ou e-mail. Ces fichiers sont sur le même disque que CometSSH : copiez de temps en temps `data/sauvegardes/` ailleurs.
-  - Phrase de passe : une jauge estime sa solidité (Faible, Moyenne, Solide, Très solide) dans le navigateur, en pénalisant suites de clavier, années, mots courants et motifs « Majuscule…123! » ; une phrase faible est refusée. « Générer une phrase solide » remplit les deux champs avec des mots inventés prononçables tirés au hasard (par exemple `tamori-vekula-sopine-dafuro-benita-47`, environ 99 bits de hasard réel, affichés « Très solide » puisque ce hasard est connu exactement), affichés en clair le temps de les noter ou de les copier.
-  - Identifiants inclus par défaut (chiffrés avec la phrase de passe) ; décochés, un avertissement rappelle qu'il faudra ressaisir mots de passe et clés après une restauration.
-  - Restauration : chaque serveur du fichier est comparé à l'installation (même adresse, port et utilisateur) et marqué « Nouveau » (coché), « Différent » (avec ce qui change, décoché) ou « Identique » (décoché). Un serveur coché déjà présent est mis à jour ; les autres sont ignorés. Un aperçu indique le résultat (ajoutés, mis à jour, ignorés) avant de valider. « Remplacer tous mes serveurs » est rangé dans « Option avancée ».
-  - « Chiffrer tout le fichier » (coché par défaut) : tout le contenu (serveurs, adresses, utilisateurs, réglages) est chiffré avec la phrase de passe, même méthode (scrypt + AES-256-GCM) ; seuls le format, la version et la date restent lisibles. À la restauration, CometSSH demande la phrase pour ouvrir le fichier, puis affiche son contenu. Gardez cette phrase en tête ou dans un endroit sûr (gestionnaire de mots de passe) : elle n'est enregistrée nulle part, et sans elle le fichier ne peut plus être restauré.
-- Paramètres, rangés en trois blocs : **Vous** (Compte, Sécurité), **Utilisation** (Connexions, Organisation, Apparence), **Système** (Cet appareil, Sauvegarde).
-- Paramètres › Compte : identifiant et mot de passe. Paramètres › Sécurité : un résumé en tête (« Tout est en ordre » ou « N points à vérifier », chaque point avec un lien « Régler » vers le bon réglage, plus des conseils comme SSH_ALLOW), double authentification (TOTP, codes de secours), durée des sessions, accès réseau et sessions actives.
-- Paramètres › Sécurité › Accès réseau › « Préparer le fichier .env… » : un assistant, une question par écran (comment vous ouvrez CometSSH, domaine, emplacement du reverse proxy, serveurs joignables, port, PUID/PGID), pré-rempli avec les réglages actuels. Chaque réponse est vérifiée avec les règles du démarrage (`src/envcheck.js`) : un fichier préparé ainsi démarre forcément. Le dernier écran montre ce qui change, un aperçu du fichier et une **commande à coller sur la machine**, dans le dossier de CometSSH : elle garde l'ancien fichier en `.env.bak`, écrit le nouveau en y reprenant la ligne `MASTER_KEY` (et `APP_PASSWORD` en ancien mode) de l'ancien, protège les deux (`chmod 600`), et ne modifie rien si elle est lancée ailleurs. La clé de chiffrement ne quitte donc jamais la machine : elle n'est jamais envoyée au navigateur. CometSSH ne modifie jamais son `.env` lui-même : une session volée ne peut pas changer la configuration réseau.
-- Paramètres › Notifications (et l'étape « Alertes » de l'assistant de première installation, après les serveurs, avec le choix « Par e-mail » ou « Avec Gotify ») : être prévenu même quand CometSSH est fermé, par deux canaux, actifs séparément :
-  - **E-mail**, depuis votre propre compte : messagerie au choix (Gmail, iCloud, Free, Orange, OVH, Infomaniak pré-réglés, ou « Autre » : serveur SMTP, port, TLS / STARTTLS), adresse et mot de passe du compte (chiffré comme les identifiants ; Gmail et iCloud exigent un mot de passe d'application, rappelé à l'écran), expéditeur et jusqu'à cinq destinataires (par défaut : vous-même). Envoi sans dépendance (`src/smtp.js`), certificat du serveur vérifié ; sans chiffrement (relais local), aucun mot de passe n'est envoyé ;
-  - **Gotify** : adresse de Gotify, **obligatoirement en HTTPS** (sinon le jeton et les alertes passeraient en clair sur le réseau ; une adresse http:// enregistrée auparavant ne reçoit plus rien et l'écran le signale), et jeton d'une « Application » Gotify (chiffré). Les redirections sont refusées.
-  Chaque canal a son bouton d'essai, qui explique l'erreur en clair (mot de passe refusé, mauvais port, TLS au lieu de STARTTLS…). Le texte du serveur d'envoi n'est repris qu'une fois qu'il s'est présenté comme un serveur d'e-mails ; Gotify et le serveur d'envoi ne peuvent pas viser une adresse réservée (169.254.x, métadonnées cloud). Évènements communs aux deux canaux :
-  - **Serveur injoignable** après deux vérifications manquées, puis **de nouveau joignable** (avec la durée de l'interruption) ;
-  - **Alerte de sécurité** : constats en alerte de l'analyse du tableau de bord (connexion réussie après une série d'échecs, force brute sans fail2ban) et empreinte du serveur changée. Un constat déjà signalé ou marqué « Résolu » ne revient que s'il se reproduit, double ou dure (mêmes règles que le tableau de bord) ;
-  - **Disque presque plein** : 90 % ou plus, un seul message jusqu'à ce qu'il redescende sous 85 % ;
-  - **Mises à jour en attente** : mises à jour de sécurité à installer, ou redémarrage nécessaire. Un seul message par serveur, jusqu'à ce qu'elles soient installées ;
-  - **Sauvegarde automatique en échec** : un seul message, jusqu'à ce qu'une sauvegarde réussisse de nouveau.
-  Chaque serveur est vérifié toutes les 5 minutes par SSH, en lecture seule (une connexion ouverte puis refermée, trois serveurs à la fois) ; rien n'est contacté tant que les notifications sont coupées. L'état de chaque serveur s'affiche dans la section, avec « Vérifier maintenant ». Couper un canal, retirer un évènement, changer l'adresse, le jeton, le serveur d'envoi ou retirer un destinataire demande le mot de passe (et la 2FA) : une session volée ne peut pas faire taire CometSSH. Un envoi qui échoue est noté au journal (au plus une fois par heure et par canal). Les réglages de notification ne font pas encore partie de la sauvegarde.
-- Paramètres › Cet appareil : installer CometSSH en application, et ce que le navigateur garde en mémoire (préférences d'affichage seulement), avec un bouton pour l'effacer (utile sur un ordinateur qui n'est pas le vôtre).
-- Téléphone perdu sans code de secours : même procédure que le mot de passe oublié (supprimer la clé `admin`), qui retire aussi la 2FA.
-- Recherche dans le terminal : bouton loupe sur l'onglet du terminal (aussi sur téléphone), Ctrl Maj F (Cmd F sur Mac) ou palette Ctrl K. Elle parcourt tout l'historique affiché, surligne chaque occurrence et affiche « 3 / 12 » ; Entrée et Maj Entrée passent de l'une à l'autre, « Aa » respecte les majuscules, Échap referme.
-- Tri dans l'explorateur : un clic sur un titre de colonne (Nom, Taille, Modifié, Droits) trie la liste, un 2ᵉ clic inverse l'ordre ; le bouton « Trier » propose aussi le type (extension), et sert sur téléphone où certaines colonnes sont masquées. Les dossiers restent en haut ; le choix est gardé sur l'appareil, et s'applique aussi aux résultats de recherche.
-- Recherche dans l'explorateur : bouton loupe ou Ctrl F. Choisissez « Ce dossier » (celui de la barre de chemin) ou « Tout le serveur » (tout le disque, depuis /). Avec « Ce dossier », la case « Sous-dossiers » apparaît, cochée : décochée, seul le dossier affiché est filtré. La portée est rappelée sous la case, avec un lien « Chercher sur tout le serveur » sous les résultats d'un dossier. Les noms exacts sont classés en premier (« srv » avant « srv-backup »). Sans choix, ou dans « Ce dossier », la saisie filtre aussitôt la liste affichée. Entrée (ou « Chercher ») lance la recherche complète, avec la commande `find` lancée sur le serveur (quelques secondes pour un disque entier). Sans `find` GNU (BusyBox, Windows…), la recherche passe dossier par dossier par SFTP, plus lentement. Les majuscules et les accents ne comptent pas, et `*` et `?` servent de jokers (`*.conf`). Chaque résultat indique son dossier, et « Afficher dans son dossier » l'ouvre en repérant le fichier. La recherche ne suit pas les liens, ignore /proc, /sys, /dev, /run et les couches internes de Docker (/var/lib/docker/overlay2, /var/lib/containerd), et s'arrête d'elle-même (300 résultats ou 15 secondes ; 4 000 dossiers en SFTP) pour ne jamais charger le serveur : lancez-la plus bas dans l'arborescence si elle s'arrête.
-- Éditeur de texte : dans l'explorateur, un clic sur un fichier texte l'ouvre dans un onglet (coloration YAML, Nginx, shell, conf, JSON, Python…). Ctrl S enregistre, Ctrl F recherche, Ctrl H remplace, Ctrl G va à une ligne, Ctrl / commente. Fichiers texte UTF-8 jusqu'à 2 Mo ; le fichier est réécrit sur place (propriétaire, droits, liens et fins de ligne conservés). Si le fichier a changé sur le serveur depuis son ouverture, CometSSH le signale avant d'écraser. Les droits sont ceux de l'utilisateur SSH du serveur : pour modifier un fichier de `/etc`, il faut un utilisateur qui en a le droit.
-- Identifiants enregistrés liés à leur cible : si l'adresse, le port ou l'utilisateur d'un serveur change, CometSSH redemande le mot de passe ou la clé (ils ne partent jamais vers une autre cible).
-- Empreinte des serveurs : CometSSH n'envoie les identifiants enregistrés d'un serveur (terminal, fichiers, surveillance, test) qu'à la clé confirmée pour lui. L'empreinte est retenue quand vous enregistrez un serveur après un test de connexion réussi, ou avec « Modifier › Vérifier l'empreinte » : CometSSH récupère alors celle que présente le serveur **sans s'authentifier** (rien n'est envoyé), l'affiche avec la commande pour la comparer sur le serveur lui-même (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`), et ne l'accepte qu'avec votre mot de passe (et la 2FA). Aucune empreinte n'est retenue toute seule, et une empreinte envoyée par le navigateur n'est prise que si CometSSH l'a lui-même observée. Un serveur jamais confirmé n'est pas surveillé (« empreinte à confirmer »).
-- Clé CometSSH : troisième choix d'authentification, à côté du mot de passe et de la clé SSH. CometSSH crée sa propre clé ed25519 au premier besoin (chaque clé est vérifiée : la bibliothèque ssh2 en rate environ une sur 200, refaite alors aussitôt ; au démarrage, une clé illisible créée par une version antérieure est remplacée si aucun serveur ne l'utilise, sinon signalée dans les journaux et dans Paramètres › Connexions) ; la partie privée reste dans `data/db.json`, chiffrée comme les autres identifiants, et seule la partie publique s'affiche, avec une commande à lancer une fois sur le serveur (connecté avec l'utilisateur choisi). Cette commande crée `~/.ssh` au besoin, ajoute la clé à `~/.ssh/authorized_keys` sans doublon et remet les bons droits. Une clé reprise d'une sauvegarde est vérifiée (sa partie publique doit être celle de sa partie privée, commentaire sans caractère spécial) et son empreinte est affichée après la restauration : si vous ne reconnaissez pas le fichier, remplacez la clé. Pas de test automatique dans ce mode (la commande n'est peut-être pas encore lancée) : un bouton « Tester la connexion » le remplace. En option (bloc replié « Ou laisser CometSSH l'installer »), CometSSH lance lui-même cette commande en se connectant une fois avec le mot de passe du serveur (saisi, ou celui déjà enregistré pour ce serveur), puis vérifie que la clé fonctionne ; ce mot de passe n'est pas enregistré. Pour retirer l'accès à un serveur, effacez-y la ligne qui finit par `cometssh`. Paramètres › Connexions montre l'empreinte de la clé, le nombre de serveurs qui l'utilisent, et permet de la remplacer (avec mot de passe et 2FA) si elle a fuité. Une sauvegarde avec identifiants emporte la clé, chiffrée avec le reste : restaurée sur une autre installation, les serveurs concernés fonctionnent toujours (si la clé d'ici sert déjà à des serveurs, elle est gardée et CometSSH signale ceux qui auront besoin de la commande).
-- Ajout ou modification d'un serveur : dès que l'adresse, le port, l'utilisateur et le mot de passe ou la clé sont remplis, la connexion est testée automatiquement et le résultat s'affiche sous le formulaire. Le test part quand un champ est quitté, 1,5 s après la dernière touche du mot de passe ou quand une clé collée est complète, et jamais deux fois pour les mêmes valeurs : pas d'échecs d'authentification en rafale sur le serveur (fail2ban). Tant qu'il manque quelque chose, le formulaire indique quoi ; « Retester », dans le cadre du résultat, relance le test.
-- Paramètres › Apparence : couleur d'accent, halos de lumière, réglables séparément pour la page de connexion (nébuleuse, étoiles) et pour les icônes des serveurs (reflets des avatars et des connexions actives, halo et fines particules de l'écran d'accueil, arrêtées si le système demande moins d'animations), au choix l'un, l'autre ou les deux et apparence de chaque serveur.
-- Ambiance (Paramètres › Apparence) : le fond de toute l'application, page de connexion et terminaux compris : Graphite (celle d'origine, par défaut), Nuit (bleu marine), Moka (brun chaud) ou Noir pur (idéal pour les écrans OLED). Elle se combine avec les huit couleurs d'accent, vous suit sur tous vos appareils et part dans la sauvegarde avec les réglages.
-- Transparence des fenêtres (Paramètres › Apparence) : de 0 % (opaques, par défaut) à 60 %, avec un léger flou derrière pour garder le texte lisible. Les terminaux ne dépassent jamais 30 %.
-- Fond d'écran (Paramètres › Apparence) : une image JPEG, PNG ou WebP de 5 Mo au plus, affichée derrière l'application une fois connecté (pas sur la page de connexion), avec assombrissement et flou réglables. Gardée sur le serveur (data/fond-ecran), la même sur tous vos appareils, et incluse dans la sauvegarde avec les réglages (le fichier de sauvegarde grossit d'autant). Le serveur vérifie qu'il s'agit bien d'une image ; les SVG sont refusés.
-- Animation de fond (Paramètres › Apparence) : Ciel étoilé (d'origine, par défaut), Réseau, Aurore, Lucioles, Pluie de caractères ou Aucune. Pleine sur la page de connexion, plus discrète derrière l'application ; elle ne bouge que si on la voit (accueil ou fenêtres transparentes), s'arrête quand l'onglet est caché et respecte le réglage « Animations ».
-- Bouton Retour du navigateur ou du téléphone : il ferme la fenêtre ouverte (Paramètres, Tableau de bord, Journal, palette, liste des serveurs…). Sur l'écran principal, un premier appui affiche « Appuyez encore sur Retour pour quitter CometSSH », un second dans les 3 secondes quitte. Les onglets (terminaux, fichiers, éditeur) ne sont jamais fermés par Retour.
-- Animations (Paramètres › Apparence) : par défaut, CometSSH suit le réglage « réduire les animations » de l'appareil (accessibilité ; souvent activé aussi par l'économiseur de batterie des téléphones) et fige alors le ciel, les étoiles filantes et les halos. Le choix « Toujours », gardé sur cet appareil seulement, les anime quand même, dès la page de connexion.
-- Paramètres › Organisation : groupes, puis icône, lettres et couleur de chaque serveur. Groupes : créer des groupes (même vides), les ordonner (c'est l'ordre de la liste de gauche), les renommer (les serveurs suivent), leur donner un dossier coloré (15 couleurs) ou une icône (37, couleur au choix ou tirée du nom), y ranger ou en retirer des serveurs d'un clic, les supprimer (leurs serveurs passent « Sans groupe », aucun n'est effacé). Douze idées prêtes à l'emploi (Maison, Production, Hébergement, Domotique…). Un groupe saisi seulement dans la fiche d'un serveur garde un dossier gris jusqu'à ce qu'on le règle.
-- Liste des serveurs : chaque serveur a un avatar (initiales sur une teinte tirée de son nom, par défaut) avec un point d'état, une petite icône qui indique la connexion par clé ou par mot de passe, et sous l'adresse de petits boutons toujours visibles : SSH (terminal), SFTP (fichiers) et « Modifier » (crayon). Un point marque celui qu'ouvre aussi un clic sur la ligne ; clic droit ou appui long donnent toutes les actions. « Supprimer » est aussi dans la fenêtre de modification. Dans Paramètres › Organisation, partie « Vos serveurs » (ou par « ⋯ › Apparence… »), on choisit un serveur dans la liste, avec un aperçu en direct dans la liste et dans un onglet, puis une icône parmi 37 (serveur, NAS, base de données, routeur, Raspberry Pi, domotique, multimédia…), une ou deux lettres, et une couleur parmi 15 ; l'avatar suit dans les onglets, l'accueil et les sauvegardes.
-- Paramètres › Connexions : ce qu'ouvre un clic sur un serveur (terminal, fichiers, les deux en onglets, ou côte à côte), en réglage général et serveur par serveur. Un serveur déjà ouvert est simplement resélectionné ; le menu « ⋯ » ouvre toujours l'un ou l'autre.
-- Onglets : un par serveur en haut, ses terminaux, explorateurs et fichiers dessous. Ils se réordonnent par glisser-déposer (appui long puis glisser sur écran tactile) ou avec Ctrl Alt Maj + flèches ; Ctrl Alt + flèches passe d'un onglet à l'autre. Le bouton « deux onglets côte à côte », à droite des sous-onglets, scinde l'affichage d'un serveur (l'un sous l'autre sur écran étroit) : la barre centrale se glisse pour régler la taille, double-clic pour revenir à moitié-moitié ; choisir un autre sous-onglet remplace le panneau actif.
-- Tableau de bord, Journal d'activité et Paramètres s'ouvrent à droite de la liste des serveurs, à la place des terminaux (qui restent connectés dessous) ; Échap, la croix, un onglet ou un serveur y ramène. Sur téléphone, ils prennent l'écran et le bouton ☰ rouvre la liste.
-- Tableau de bord (colonne de gauche, ou Ctrl K) : nombre de serveurs, serveurs joignables, terminaux ouverts ; pour chaque serveur Linux, processeur (courbe des 3 dernières minutes), mémoire, disque, swap, charge et uptime, lus par SSH toutes les 5 s tant que la fenêtre est ouverte, sur la connexion de l'explorateur (une seule authentification, rien à installer). Sécurité de CometSSH d'après le journal : connexions refusées par jour, adresses les plus insistantes, adresses bloquées, tentatives vers un serveur hors SSH_ALLOW, empreintes changées, dernières connexions réussies. Sécurité de chaque serveur d'après ses journaux des dernières 24 h (journal systemd, ou /var/log/auth.log et ufw.log / kern.log) : tentatives SSH refusées par heure et par adresse (force brute), connexion réussie après des échecs (alerte), connexions de root depuis Internet, balayages de ports vus par le pare-feu, échecs sudo / su, comptes créés, état de fail2ban, ports ouverts au réseau (services sensibles signalés). Lecture seule, analyse gardée 3 minutes ; « Analyser la sécurité » la relance. Chaque constat à traiter a un bouton « Résolu », retenu par le serveur (tous vos appareils) et noté au journal : le serveur repasse en RAS, le constat est replié dans « constats marqués résolus » (« Rétablir » pour l'annuler). Il revient de lui-même s'il s'aggrave, s'il se reproduit (connexion suspecte, compte créé), si le nombre double ou dure encore 24 h après (tentatives, sudo, balayages) ; un port sensible accepté reste masqué tant qu'il ne change pas. Sous chaque constat, « Que faire ? » explique quoi vérifier et quoi faire si ce n'est pas normal, avec les commandes à copier (Debian / Ubuntu) ; les noms et adresses tirés des journaux n'entrent dans une commande que s'ils ont une forme sûre. Pour lire les journaux, l'utilisateur SSH doit être root ou du groupe adm (Debian/Ubuntu : `sudo usermod -aG adm <utilisateur>`) ; sinon le tableau de bord l'indique.
-- Mises à jour en attente (tableau de bord) : pour chaque serveur, le nombre de mises à jour disponibles, dont celles de sécurité, et si un redémarrage est nécessaire (apt pour Debian et Ubuntu, dnf pour Fedora, Rocky et Alma, apk pour Alpine). Lecture seule : CometSSH lit la liste que le système tient déjà, au plus une fois par heure, et donne sa date ; il n'installe rien et ne redémarre rien. « Que faire ? » donne les commandes à copier.
-- Commandes enregistrées (Paramètres › Commandes) : vos commandes habituelles, avec un nom. Dans un terminal (bouton « Commandes enregistrées » de l'onglet, ou Ctrl K), la commande est tapée pour vous sans être lancée : vous appuyez sur Entrée. « Lancer… » l'exécute sur les serveurs cochés (aucun d'office), après votre mot de passe et la 2FA, et montre le résultat de chacun ; sans terminal et 55 secondes au plus, donc pas pour une commande qui demande un mot de passe sudo. Les commandes partent dans la sauvegarde avec les réglages.
-- Non inclus : multi-utilisateur, tunnels, enregistrement des sessions.
+---
+
+## Fonctionnalités
+
+- **Terminaux & connexions SSH** — Onglets par serveur, vue côte à côte, reprise de session après rechargement (F5) ou courte coupure (2 min), recherche dans l'historique (`Ctrl+Maj+F`), commandes enregistrées multi-serveurs.
+- **Clé CometSSH intégrée** — Génération ed25519 dédiée (ou mot de passe / clé SSH existante), avec vérification stricte de l'empreinte de chaque serveur.
+- **Explorateur SFTP & éditeur** — Navigation, tri, recherche (`Ctrl+F`) sur le dossier ou tout le serveur, compression/extraction `.zip`/`.tar.gz`, éditeur de texte avec coloration syntaxique (YAML, Nginx, JSON, shell…).
+- **Tableau de bord** — Santé Linux en direct (CPU, RAM, disque, swap, uptime) et analyse des journaux de sécurité en lecture seule (force brute, balayages, `fail2ban`, mises à jour en attente).
+- **Alertes** — Notifications **e-mail (SMTP)** et **Gotify (HTTPS)** : serveur injoignable, alerte de sécurité, disque ≥ 90 %, mises à jour en attente, échec de sauvegarde.
+- **Sécurité renforcée** — Chiffrement AES-256-GCM lié à chaque serveur, 2FA (TOTP + codes de secours), blocage anti-bruteforce, limitation `SSH_ALLOW`, conteneur en lecture seule et sans privilèges.
+- **Sauvegardes portables** — Export/import JSON chiffré par phrase de passe (manuel ou automatique dans `data/sauvegardes/`), indépendant de `MASTER_KEY`.
+- **Personnalisation & mobile** — Groupes, icônes, 8 accents, 4 ambiances (dont Noir OLED), fond d'écran, transparence, interface tactile et installable en **PWA**.
+
+*Non inclus : multi-utilisateur, tunnels, enregistrement des sessions.*
+
+---
 
 ## Mettre à jour
 
-Dans le dossier de CometSSH (celui qui contient `.env` et `data/`), si installé avec `git clone` :
+Depuis le dossier de CometSSH (celui qui contient `.env` et `data/`) :
 
 ```bash
 docker compose down
@@ -89,105 +61,46 @@ docker compose up -d --build
 docker compose logs cometssh
 ```
 
-Ni `.env` ni `data/` ne sont suivis par Git : vos réglages, votre compte et vos serveurs ne sont pas touchés.
+Ni `.env` ni `data/` ne sont suivis par Git : vos réglages, votre compte et vos serveurs sont conservés. Supprimez `data.avant-maj` une fois la mise à jour validée.
 
-Si installé depuis une archive, remplacez `git pull` par `tar -xzf ../cometssh-X.Y.Z.tar.gz --strip-components=1` (avec la nouvelle archive téléchargée sur [Releases](https://github.com/zarevskaya/CometSSH/releases) et posée dans le dossier parent). `data.avant-maj` permet de revenir en arrière ; supprimez-la quand tout fonctionne.
+*(Installé via archive ? Remplacez `git pull` par `tar -xzf ../cometssh-X.Y.Z.tar.gz --strip-components=1` depuis [Releases](https://github.com/zarevskaya/CometSSH/releases).)*
+
+---
 
 ## Accès réseau
 
-Tous les réglages se font dans `.env` (modèle commenté : `.env.example`) ; `docker-compose.yml` n'a pas à être modifié.
+Tout se règle dans `.env` (modèle : [`.env.example`](.env.example)) ou via l'assistant **Paramètres › Sécurité › Préparer le fichier .env…** :
 
-| Situation | Dans `.env` | Accès |
+| Situation | `.env` | Accès |
 |---|---|---|
-| Réseau local (par défaut) | rien | `http://192.168.1.20:3077` |
-| Domaine en HTTPS via un reverse proxy (Nginx Proxy Manager, Caddy, Traefik…) | `DOMAIN=ssh.mondomaine.fr` | `https://ssh.mondomaine.fr` |
-| Depuis l'extérieur | — | VPN (WireGuard, Tailscale) ou reverse proxy HTTPS. **Jamais de redirection de port de la box vers CometSSH.** |
+| Réseau local (par défaut) | *(rien)* | `http://192.168.1.20:3077` |
+| Reverse proxy HTTPS | `DOMAIN=ssh.mondomaine.fr` | `https://ssh.mondomaine.fr` |
+| Accès distant | — | VPN (WireGuard, Tailscale) ou reverse proxy HTTPS |
 
-Avec `DOMAIN` :
-- seul ce nom est accepté ; `http://IP:3077` redirige vers `https://ssh.mondomaine.fr`. Cela bloque aussi le « DNS rebinding » (un site piégé dont le nom pointe vers votre NAS) ;
-- cookie `__Host-` + `Secure`, HSTS ;
-- l'IP réelle des visiteurs est lue depuis le proxy s'il vise `127.0.0.1:3077` depuis le NAS, ou s'il partage le réseau Docker de CometSSH (quelle que soit sa plage, 172.x ou 192.168.x). Les autres conteneurs et les autres machines ne sont pas crus, pour qu'aucun ne puisse annoncer une fausse adresse ; la liste est rappelée au démarrage. Proxy sur une autre machine : `TRUST_PROXY=<son IP>` ; Paramètres › Sécurité (Accès réseau) vérifie ce réglage sur votre connexion : il signale `TRUST_PROXY=1` quand CometSSH reste joignable sans le proxy (le blocage après 5 échecs serait contournable), ou un proxy non reconnu (tous les visiteurs auraient son adresse) ; le tableau de bord et les journaux de démarrage le rappellent ;
-- côté proxy : pointer vers `http://127.0.0.1:3077` si le proxy est sur le même serveur (ou `http://cometssh:3000` sur un réseau Docker commun), sinon `http://IP-du-NAS:3077` ; activer les WebSockets, conserver l'en-tête Host. Un proxy du même serveur qui vise l'IP du serveur arrive avec cette IP et n'est pas reconnu : visez 127.0.0.1, ou indiquez-la dans `TRUST_PROXY`. `TRUST_PROXY` remplace la reconnaissance automatique, il ne s'y ajoute pas ;
-- si le proxy tombe en panne : commentez `DOMAIN` et relancez pour revenir à `http://IP:3077`.
+- **Ne redirigez jamais** le port `3077` de votre box directement vers Internet.
+- Côté reverse proxy, pointez vers `http://127.0.0.1:3077` (ou `http://cometssh:3000` sur un réseau Docker commun) avec les **WebSockets** activés. Proxy sur une autre machine : `TRUST_PROXY=<IP>`.
+- `SSH_ALLOW=192.168.1.0/24, vps.exemple.net` restreint les serveurs joignables par CometSSH.
 
-`SSH_ALLOW=192.168.1.0/24, vps.exemple.net` limite les serveurs que CometSSH peut joindre : même avec une session volée, impossible de viser le reste du réseau. Un nom de la liste (`vps.exemple.net`, `*.mondomaine.fr`) peut pointer vers Internet ; s'il pointe vers une adresse interne (192.168.x, 10.x, 127.x…), cette adresse doit aussi être dans la liste : un sous-domaine piégé ne rouvre pas le réseau local. « Tester la connexion », « Vérifier l'empreinte » et l'installation de la clé sont limités à 20 essais par minute : assez pour l'usage normal, trop peu pour balayer le réseau. Les adresses réservées (lien local, métadonnées cloud) sont toujours refusées.
+---
 
-Au démarrage, `docker compose logs cometssh` récapitule le domaine, les proxys acceptés et les serveurs autorisés. Une valeur invalide arrête le démarrage avec un message explicite.
+## Application (PWA)
 
-## Application sur téléphone ou ordinateur
+Accessible en **HTTPS**, CometSSH s'installe sur l'écran d'accueil (Chrome/Edge : menu › *Installer l'application* ; iOS : Safari › *Partager* › *Sur l'écran d'accueil*). Aucune donnée serveur n'est stockée sur l'appareil.
 
-CometSSH s'installe comme une application (PWA) : icône sur l'écran d'accueil, fenêtre plein écran sans barre d'adresse, mises à jour en même temps que le serveur. Il faut l'ouvrir en **HTTPS** (`DOMAIN` derrière un reverse proxy), y compris à travers un VPN.
+---
 
-- Android, Windows, macOS, Linux (Chrome, Edge, Samsung Internet, Brave…) : menu du navigateur › « Installer l'application », ou le bouton de **Paramètres › Cet appareil** ;
-- iPhone, iPad : Safari › Partager › « Sur l'écran d'accueil ».
+<details>
+<summary><strong>Dépannage rapide & astuces</strong></summary>
 
-Rien de vos serveurs n'est stocké sur l'appareil : le script hors ligne (`public/sw.js`) ne garde que la page « CometSSH est injoignable » (VPN coupé, NAS éteint) et son icône. Les icônes sont dans `public/icons/`, la fiche dans `public/manifest.webmanifest`.
+- **Mot de passe oublié / 2FA perdue** : arrêtez le conteneur, supprimez la clé `admin` de `data/db.json` (les serveurs sont conservés), puis redémarrez pour relancer l'assistant.
+- **Débloquer un compte verrouillé** : `docker exec cometssh touch data/debloquer` (ou via *Paramètres › Sécurité › Débloquer le compte*).
+- **Droits sur `data/`** : définissez `PUID` et `PGID` (valeurs de `id`) dans `.env` ; le conteneur applique les droits au démarrage.
+- **Ancien nom (Bastion)** : si vous venez de Bastion, arrêtez d'abord l'ancien conteneur (`docker compose -p bastion down --remove-orphans`), puis lancez `docker compose up -d --build`. Les données et sauvegardes restent compatibles.
 
-## Conteneur
+</details>
 
-Lecture seule (seul `data/` est modifiable), aucune capacité Linux hormis celles qui servent au démarrage pour régler les droits de `data/`, `no-new-privileges`, limites de processus et de mémoire, journaux limités à 30 Mo, contrôle de santé sur `/healthz`.
-
-## Sessions
-
-Protection de la connexion :
-- **5 essais par adresse** en 15 minutes, puis blocage de cette adresse. Chaque essai est compté dès son arrivée : des essais envoyés en même temps ne contournent pas la limite.
-- **Par compte**, en plus : au-delà de 10 échecs en 15 minutes (toutes adresses confondues), le compte est **verrouillé pour les nouveaux appareils**, même avec le bon mot de passe. Un appareil qui s'est déjà connecté ces 30 derniers jours entre toujours (une vérification toutes les 2 secondes au plus) : un attaquant ne peut pas vous enfermer dehors. Le verrou est noté au journal et dans les journaux du conteneur, et survit à un redémarrage.
-- Mot de passe haché avec scrypt (N=2^15, r=8, p=3 : équivalent recommandé par l'OWASP, 32 Mo) ; un compte plus ancien est converti à la connexion suivante. Codes de secours de 16 caractères (80 bits), gardés sous forme d'empreinte avec une clé tirée de `MASTER_KEY` ; d'anciens codes de 8 caractères restent valables jusqu'à leur usage, et « Régénérer les codes de secours » en donne des nouveaux.
-- `MASTER_KEY` trop simple (moins de 10 caractères différents, comme « aaaa… ») : signalée au démarrage et dans Paramètres › Sécurité. CometSSH démarre quand même, car changer la clé sur place rendrait illisibles identifiants, double authentification et clé CometSSH ; la marche à suivre (sauvegarde, installation neuve, restauration) est donnée dans les journaux.
-- Identifiants des serveurs chiffrés en AES-256-GCM **liés à leur serveur** (son identifiant sert de données associées) : recopiés sous un autre serveur dans `db.json`, ils ne se déchiffrent plus. Les identifiants enregistrés avec une version antérieure à la 0.8.0 sont convertis une fois au démarrage (données au format 2, copie `data/db.json.v1.bak` avant). Une version plus ancienne refuse ensuite de démarrer sur ces données (« vient d'une version plus récente ») : pour revenir en arrière, remettez la copie de `data/` faite avant la mise à jour (`cp -a data data.avant-maj` avant chaque mise à jour).
-- **Débloquer** : Paramètres › Sécurité › « Débloquer le compte » (mot de passe redemandé), ou sur le NAS : `docker exec cometssh touch data/debloquer` (le fichier est lu au prochain essai de connexion, puis supprimé).
-- Au plus 2 vérifications de mot de passe en même temps (16 en attente, au-delà « réessayez dans quelques secondes ») : une avalanche d'essais ne fige pas CometSSH.
-- Avec la double authentification, la page demande le code sans vérifier d'abord le mot de passe, et répond le même message pour un mauvais mot de passe ou un mauvais code : elle ne révèle jamais qu'un mot de passe est bon.
-- Une requête dont le contenu arrive trop lentement est coupée (30 s, 2 min pour une sauvegarde) ; au plus 1 024 connexions à la fois.
-
-Une session se ferme après 30 min d'inactivité ou 12 h au maximum. Les deux durées se règlent dans Paramètres › Sécurité et s'appliquent aussi aux sessions ouvertes. Seules vos actions comptent : un terminal qui affiche des journaux sans frappe est considéré inactif.
-
-Quitter et revenir (Paramètres › Connexions) :
-- En quittant CometSSH : « Garder 2 minutes » (par défaut, décrit ci-dessous) ou « Tout fermer » : terminaux et connexions SFTP coupés environ 8 secondes après la fermeture de l'application. La page prévient le serveur en partant ; un rechargement (F5) la fait revenir avant la fin du délai et annule la fermeture. Si le navigateur n'a pas pu prévenir (téléphone qui coupe l'application), la règle des 2 minutes s'applique. Un terminal encore affiché dans un autre onglet du navigateur n'est pas touché.
-- À l'ouverture suivante : « Repartir de zéro » (par défaut) ou « Comme je l'ai laissé » : serveurs, terminaux (dans leur dossier), explorateurs et fichiers ouverts reviennent tels quels à la prochaine visite, même après une déconnexion. La disposition est gardée sur l'appareil (stockage local du navigateur) ; revenir à « Repartir de zéro » l'efface.
-- Se déconnecter ferme toujours tout aussitôt.
-
-Rechargement de la page (F5) : les onglets sont rouverts tels quels (serveurs, terminaux, dossier de l'explorateur, fichiers de l'éditeur). Les terminaux reprennent leur shell : côté CometSSH, un shell dont la page s'est fermée reste ouvert 2 minutes et garde ses dernières sorties (512 Ko), qui sont réaffichées. Cela couvre aussi une coupure réseau brève ou la veille du téléphone : Entrée pour reconnecter, la commande en cours a continué. Seule la même session web peut reprendre un shell. Fermer l'onglet du terminal, se déconnecter ou la fin de session le ferment aussitôt. La disposition est propre à chaque onglet du navigateur ; les modifications non enregistrées de l'éditeur ne sont pas gardées (le navigateur prévient avant de recharger).
-
-## Structure du code
-
-```
-server.js              point d'entrée (charge src/main.js)
-src/main.js            serveur HTTP : vérifications communes (domaine, origine, session), routes, arrêt
-src/config.js          lecture et validation du .env
-src/look.js            apparence des serveurs (icônes, couleurs), partagée avec l'interface
-src/net.js             IP réelle, HTTPS, origine, serveurs autorisés (SSH_ALLOW)
-src/store.js           db.json (migrations, chiffrement des identifiants) et journal
-src/auth.js            mots de passe, code d'installation, 2FA
-src/confirm.js         confirmation d'identité (mot de passe + 2FA) avant une action sensible
-src/sessions.js        cookie, durées, blocage après échecs
-src/ssh.js             connexion SSH commune, test de connexion
-src/appkey.js          clé SSH propre à CometSSH (création, partie privée chiffrée, commande d'installation)
-src/envcheck.js        règles des réglages réseau du .env (démarrage et assistant .env), écriture du fichier
-src/notify.js          canaux de notification (Gotify, e-mail), réglages, jeton et mot de passe chiffrés
-src/smtp.js            envoi d'e-mail par SMTP (TLS, STARTTLS), sans dépendance
-test/                  tests automatiques (npm test) : faux serveur SSH avec un vrai terminal, vraie instance de CometSSH
-scripts/bilan.js       bilan de santé du code (npm run bilan) : tailles, longues fonctions, noms masqués, failles, dépendances,
-                       comparé à scripts/bilan-reference.json (npm run bilan -- --enregistrer pour la mettre à jour)
-scripts/analyse-code.js  analyse partagée par le bilan et le test-garde-fou (test/36-garde-fou.test.js)
-src/monitor.js         surveillance en tâche de fond toutes les 5 min : panne, retour, alertes de sécurité, disque plein
-src/sftp.js            connexions SFTP réutilisées
-src/stats.js           tableau de bord : métriques et analyse de sécurité des serveurs (lecture seule, par SSH)
-src/archives.js        commandes zip / tar lancées sur les serveurs
-src/terminal.js        terminaux (WebSocket ↔ SSH)
-src/assets.js          fichiers de l'interface (cache, compression)
-src/routes/*.js        une famille de routes par fichier
-public/index.html      page unique
-public/style.css       styles
-public/manifest.webmanifest, sw.js, offline.html, icon.svg, icons/   application installable (PWA)
-public/js/NN-*.js      interface, un fichier par partie (outils, thème, serveurs, terminal, fichiers, éditeur, paramètres, assistant, tableau de bord…)
-                       tous partagent une même portée : un nom défini dans deux fichiers bloque le démarrage avec un message
-```
-
-L'interface est servie en un seul `/app.js` ; l'éditeur (CodeMirror) est servi à part, en `/editor.js`, chargé seulement à l'ouverture du premier fichier. `/app.js` est assemblé au démarrage à partir de `public/js/` dans l'ordre des numéros : pas d'outil de construction. Les règles du compte (identifiant, longueur du mot de passe) sont définies une seule fois, dans `src/util.js`, et transmises à l'interface.
-
-Ajouter une fonction : une route dans `src/routes/` (ou un nouveau fichier listé dans `ROUTES`, dans `src/main.js`). Changer le format de `db.json` : ajouter une étape à la fin de `MIGRATIONS`, dans `src/store.js`. Un module qui garde quelque chose par serveur (connexion, cache) s'abonne à `onHostChange` (`src/store.js`) : il est prévenu quand le serveur est modifié, supprimé ou restauré.
+---
 
 ## Licence
 
-MIT, © 2026 zarev : voir le fichier `LICENSE`. Utilisation, modification et redistribution libres, à condition de conserver la mention de copyright et la licence. Fourni « tel quel », sans garantie.
+[MIT](LICENSE) — © 2026 zarev.
