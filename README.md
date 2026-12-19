@@ -4,15 +4,17 @@
 
 Vos serveurs SSH et leurs fichiers, depuis le navigateur.
 
-Installation (Docker et Docker Compose requis), depuis le dossier où se trouve l'archive :
+Installation (Git, Docker et Docker Compose requis) :
 
 ```bash
-tar -xzf cometssh-0.8.9.tar.gz && cd cometssh
+git clone https://github.com/zarevskaya/CometSSH.git && cd CometSSH
 cp .env.example .env && chmod 600 .env
 sed -i "s/^MASTER_KEY=$/MASTER_KEY=$(openssl rand -hex 32)/" .env
 docker compose up -d --build
 docker compose logs cometssh    # affiche le code d'installation
 ```
+
+Ou depuis une archive téléchargée sur la page [Releases](https://github.com/zarevskaya/CometSSH/releases) (`tar -xzf cometssh-0.8.9.tar.gz && cd cometssh`, puis les mêmes commandes).
 
 Ouvrir http://IP-du-NAS:3077 depuis n'importe quel PC du réseau local. **En HTTP, rien n'est chiffré** : c'est fortement déconseillé hors environnement de test. CometSSH le laisse possible, mais affiche d'abord un écran qui explique les risques (mots de passe, codes 2FA, session et terminaux en clair ; session visible des autres applis de la même machine) et demande de confirmer (choix retenu 30 jours sur ce navigateur ; un rappel « Connexion non chiffrée » reste dans le menu). Pour un usage réel : un domaine en HTTPS derrière un reverse proxy (`DOMAIN`), ou un VPN. L'assistant de première installation demande le code affiché dans les journaux, puis :
 
