@@ -14,6 +14,17 @@ Un conteneur Docker léger, auto-hébergé, sans rien à installer sur vos serve
 
 ---
 
+## Aperçu
+
+<p align="center">
+  <img src="screenshots/terminal.png" alt="Terminal et liste des serveurs CometSSH" width="100%">
+</p>
+<p align="center">
+  <img src="screenshots/dashboard.png" alt="Tableau de bord et sécurité CometSSH" width="100%">
+</p>
+
+---
+
 ## Installation
 
 Prérequis : **Git**, **Docker** et **Docker Compose**.
