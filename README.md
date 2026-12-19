@@ -78,9 +78,23 @@ Ni `.env` ni `data/` ne sont suivis par Git : vos réglages, votre compte et vos
 
 ---
 
-## Accès réseau
+## Variables d'environnement
 
 Tout se règle dans `.env` (modèle : [`.env.example`](.env.example)) ou via l'assistant **Paramètres › Sécurité › Préparer le fichier .env…** :
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `MASTER_KEY` | *(obligatoire)* | Clé hexadécimale 32 octets (`openssl rand -hex 32`) chiffrant les identifiants |
+| `PUID` / `PGID` | `1000` / `1000` | Propriétaire du dossier `data/` sur l'hôte |
+| `PORT` | `3077` | Port d'écoute exposé sur l'hôte |
+| `BIND` | `0.0.0.0` | Adresse d'écoute (`127.0.0.1` derrière un reverse proxy local) |
+| `DOMAIN` | *(vide)* | Domaine servi en HTTPS via reverse proxy (active `Secure` + `__Host-` + HSTS) |
+| `TRUST_PROXY` | *(vide)* | IP du reverse proxy s'il est sur une autre machine |
+| `SSH_ALLOW` | *(vide)* | Liste d'IP/CIDR/domaines autorisés en SSH (ex. `192.168.1.0/24, vps.exemple.net`) |
+| `CONTAINER_NAME` | `cometssh` | Nom du conteneur (utile si plusieurs instances sur la même machine) |
+| `APP_PASSWORD` | *(vide)* | Ancien mode mot de passe seul (sans compte administrateur) |
+
+## Accès réseau
 
 | Situation | `.env` | Accès |
 |---|---|---|
@@ -90,7 +104,6 @@ Tout se règle dans `.env` (modèle : [`.env.example`](.env.example)) ou via l'a
 
 - **Ne redirigez jamais** le port `3077` de votre box directement vers Internet.
 - Côté reverse proxy, pointez vers `http://127.0.0.1:3077` (ou `http://cometssh:3000` sur un réseau Docker commun) avec les **WebSockets** activés. Proxy sur une autre machine : `TRUST_PROXY=<IP>`.
-- `SSH_ALLOW=192.168.1.0/24, vps.exemple.net` restreint les serveurs joignables par CometSSH.
 
 ---
 
