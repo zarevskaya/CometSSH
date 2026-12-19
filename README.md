@@ -79,17 +79,19 @@ Ouvrir http://IP-du-NAS:3077 depuis n'importe quel PC du réseau local. **En HTT
 
 ## Mettre à jour
 
-Dans le dossier de CometSSH (celui qui contient `.env` et `data/`), avec la nouvelle archive posée juste à côté, dans le dossier parent :
+Dans le dossier de CometSSH (celui qui contient `.env` et `data/`), si installé avec `git clone` :
 
 ```bash
 docker compose down
 cp -a data data.avant-maj
-tar -xzf ../cometssh-X.Y.Z.tar.gz --strip-components=1
+git pull
 docker compose up -d --build
 docker compose logs cometssh
 ```
 
-L'archive ne contient ni `.env` ni `data/` : vos réglages, votre compte et vos serveurs ne sont pas touchés. Remplacez `X.Y.Z` par le numéro de la nouvelle version. `data.avant-maj` permet de revenir en arrière ; supprimez-la quand tout fonctionne.
+Ni `.env` ni `data/` ne sont suivis par Git : vos réglages, votre compte et vos serveurs ne sont pas touchés.
+
+Si installé depuis une archive, remplacez `git pull` par `tar -xzf ../cometssh-X.Y.Z.tar.gz --strip-components=1` (avec la nouvelle archive téléchargée sur [Releases](https://github.com/zarevskaya/CometSSH/releases) et posée dans le dossier parent). `data.avant-maj` permet de revenir en arrière ; supprimez-la quand tout fonctionne.
 
 ## Accès réseau
 
