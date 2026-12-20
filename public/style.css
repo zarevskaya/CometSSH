@@ -42,11 +42,14 @@
 html.glass{--bg:color-mix(in srgb,var(--s0) var(--opq),transparent);--bg1:color-mix(in srgb,var(--s1) var(--opq),transparent);
   --bg2:color-mix(in srgb,var(--s2) var(--opq),transparent);--bg3:color-mix(in srgb,var(--s3) var(--opq),transparent);
   --bg4:color-mix(in srgb,var(--s4) var(--opq),transparent)}
-html.glass #side,html.glass #topbar,html.glass .term,html.glass dialog,html[data-ssh-glass="1"] .term,html[data-sftp-glass="1"] .filesbox{-webkit-backdrop-filter:blur(16px) saturate(1.15);backdrop-filter:blur(16px) saturate(1.15)}
+html.glass #side,html.glass #topbar,html.glass dialog{-webkit-backdrop-filter:blur(16px) saturate(1.15);backdrop-filter:blur(16px) saturate(1.15)}
 html.glass #topbar{background:var(--bg1)}
-/* Terminaux SSH & SFTP : transparence réglable séparément + choix du fond SSH */
-html.glass .term,html[data-ssh-glass="1"] .term{background:color-mix(in srgb,var(--term) var(--ssh-opq,var(--opq-term)),transparent)}
-html.glass .filesbox,html[data-sftp-glass="1"] .filesbox{background:color-mix(in srgb,var(--s1) var(--sftp-opq,var(--opq)),transparent)}
+/* Terminaux SSH & SFTP : transparence nette sans flou écrasant les animations de fond */
+html.glass .term,html[data-ssh-glass="1"] .term{background:color-mix(in srgb,var(--term) var(--ssh-opq,var(--opq-term)),transparent);-webkit-backdrop-filter:none;backdrop-filter:none}
+html.glass .filesbox,html[data-sftp-glass="1"] .filesbox{background:color-mix(in srgb,var(--s1) var(--sftp-opq,var(--opq)),transparent);-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-sftp-glass="1"] .files th{background:color-mix(in srgb,var(--s1) var(--sftp-opq,var(--opq)),transparent);-webkit-backdrop-filter:none;backdrop-filter:none}
+html[data-term-bg="transparence"][data-ssh-glass="1"] .term .xt{background:transparent}
+html[data-ssh-glass="1"] .term .xterm,html[data-ssh-glass="1"] .term .xterm-viewport{background-color:transparent!important}
 html[data-term-bg="guides"] .term .xt{background-image:repeating-linear-gradient(to right,transparent 0,transparent calc(2ch - 1px),rgba(255,255,255,.045) calc(2ch - 1px),rgba(255,255,255,.045) 2ch)}
 html[data-term-bg="quadrillage"] .term .xt{background-image:linear-gradient(to right,rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.045) 1px,transparent 1px);background-size:2ch 1.6em}
 html[data-term-bg="points"] .term .xt{background-image:radial-gradient(rgba(255,255,255,.12) 1px,transparent 1px);background-size:18px 18px}
