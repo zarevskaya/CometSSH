@@ -25,7 +25,7 @@ function confirmIdentity({ title = 'Confirmez votre identité', detail, ok = 'Co
       busy(b, false);
     };
     d.onclose = () => resolve(result);
-    d.showModal(); f.elements.current.focus();
+    openModal(d); f.elements.current.focus();
   });
 }
 let acct = null;                                     // état du compte (GET /api/account)

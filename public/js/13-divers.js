@@ -39,7 +39,9 @@ for (const id of ['#palette', '#askDialog', '#moveDialog'])
 
 document.addEventListener('keydown', e => {
   const inTerm = e.target.closest?.('.xterm'), typing = /^(INPUT|TEXTAREA)$/.test(e.target.tagName);
-  if (e.key === 'Escape' && !e.defaultPrevented && document.querySelector('dialog.page[open]') && !modalOpen() && !inTerm
+  const topModal = [...document.querySelectorAll('dialog.no-top-layer[open]')].at(-1);
+  if (e.key === 'Escape' && !e.defaultPrevented && topModal) { e.preventDefault(); topModal.close(); }
+  else if (e.key === 'Escape' && !e.defaultPrevented && document.querySelector('dialog.page[open]') && !modalOpen() && !inTerm
     && !e.target.closest?.('.CodeMirror, #search, .menu')) { e.preventDefault(); closePages(); }
   else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !inTerm) { e.preventDefault(); openPalette(); }
   else if ((e.ctrlKey || e.metaKey) && e.key === ',' && !$('#app').hidden) { e.preventDefault(); openSettings(); }

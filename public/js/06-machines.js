@@ -437,7 +437,7 @@ function editHost(h = null) {
   showFp();
   if (h) hostKit.offerTest();
   closeDrawer();
-  $('#hostDialog').showModal();
+  openModal($('#hostDialog'));
   field('name').focus();
 }
 function showFp() {

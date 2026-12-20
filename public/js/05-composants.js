@@ -88,6 +88,19 @@ function onContext(node, handler) {
 addEventListener('resize', closeMenu);
 $('#hosts').addEventListener('scroll', closeMenu, { passive: true });
 
+/* Modales avec champs mot de passe : ouvertes par .show() (hors « top layer » natif) avec un fond dédié,
+   pour ne pas déclencher l'alerte de sécurité du menu en ligne Bitwarden (qui utilise aussi le top layer). */
+function openModal(d) {
+  d.classList.add('no-top-layer');
+  let scrim = $('#modalScrim');
+  if (!scrim) { scrim = el('div', { id: 'modalScrim' }); document.body.append(scrim); }
+  scrim.hidden = false;
+  if (!d.open) d.show();
+  d.addEventListener('close', () => {
+    if (!document.querySelector('dialog.no-top-layer[open]')) scrim.hidden = true;
+  }, { once: true });
+}
+
 /* ---------- Fenêtre de question ---------- */
 // ask({ title }) → true ou null ; ask({ title, value }) → texte saisi ou null.
 function ask({ title, detail = '', value = null, ok = 'OK', danger = false, info = false }) {
