@@ -70,7 +70,8 @@ async function gotify({ title, message, priority = 5 }, url = config()?.url, tok
   if (!target.lookup) return { ok: false, error: 'Gotify injoignable (adresse introuvable)' };
   try {
     // Jeton dans un en-tête plutôt que dans l'adresse : il n'apparaît pas dans les journaux d'un proxy.
-    const r = await postHttps(url + '/message', { 'Content-Type': 'application/json', 'X-Gotify-Key': tok },
+    // User-Agent explicite : sans lui, certains reverse proxies anti-bot (Cosmos, WAF…) répondent 403.
+    const r = await postHttps(url + '/message', { 'Content-Type': 'application/json', 'User-Agent': 'CometSSH', 'X-Gotify-Key': tok },
       JSON.stringify({ title, message, priority }), target.lookup, 10000);
     if (r.status >= 200 && r.status < 300) return { ok: true };
     // Pas de redirection : elle pourrait mener ailleurs, ou vers http://, avec le jeton.
