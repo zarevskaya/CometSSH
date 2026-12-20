@@ -42,10 +42,25 @@
 html.glass{--bg:color-mix(in srgb,var(--s0) var(--opq),transparent);--bg1:color-mix(in srgb,var(--s1) var(--opq),transparent);
   --bg2:color-mix(in srgb,var(--s2) var(--opq),transparent);--bg3:color-mix(in srgb,var(--s3) var(--opq),transparent);
   --bg4:color-mix(in srgb,var(--s4) var(--opq),transparent)}
-html.glass #side,html.glass #topbar,html.glass .term,html.glass dialog{-webkit-backdrop-filter:blur(16px) saturate(1.15);backdrop-filter:blur(16px) saturate(1.15)}
+html.glass #side,html.glass #topbar,html.glass .term,html.glass dialog,html[data-ssh-glass="1"] .term,html[data-sftp-glass="1"] .filesbox{-webkit-backdrop-filter:blur(16px) saturate(1.15);backdrop-filter:blur(16px) saturate(1.15)}
 html.glass #topbar{background:var(--bg1)}
-/* Terminaux : jamais plus de 30 % de transparence, pour garder les commandes nettes */
-html.glass .term{background:color-mix(in srgb,var(--term) var(--opq-term),transparent)}
+/* Terminaux SSH & SFTP : transparence réglable séparément + choix du fond SSH */
+html.glass .term,html[data-ssh-glass="1"] .term{background:color-mix(in srgb,var(--term) var(--ssh-opq,var(--opq-term)),transparent)}
+html.glass .filesbox,html[data-sftp-glass="1"] .filesbox{background:color-mix(in srgb,var(--s1) var(--sftp-opq,var(--opq)),transparent)}
+html[data-term-bg="guides"] .term .xt{background-image:repeating-linear-gradient(to right,transparent 0,transparent calc(2ch - 1px),rgba(255,255,255,.045) calc(2ch - 1px),rgba(255,255,255,.045) 2ch)}
+html[data-term-bg="quadrillage"] .term .xt{background-image:linear-gradient(to right,rgba(255,255,255,.045) 1px,transparent 1px),linear-gradient(to bottom,rgba(255,255,255,.045) 1px,transparent 1px);background-size:2ch 1.6em}
+html[data-term-bg="points"] .term .xt{background-image:radial-gradient(rgba(255,255,255,.12) 1px,transparent 1px);background-size:18px 18px}
+html[data-term-bg="lignes"] .term .xt{background-image:linear-gradient(to bottom,transparent calc(1.6em - 1px),rgba(255,255,255,.05) calc(1.6em - 1px),rgba(255,255,255,.05) 1.6em);background-size:100% 1.6em}
+[data-mode=light][data-term-bg="guides"] .term .xt{background-image:repeating-linear-gradient(to right,transparent 0,transparent calc(2ch - 1px),rgba(20,20,45,.06) calc(2ch - 1px),rgba(20,20,45,.06) 2ch)}
+[data-mode=light][data-term-bg="quadrillage"] .term .xt{background-image:linear-gradient(to right,rgba(20,20,45,.06) 1px,transparent 1px),linear-gradient(to bottom,rgba(20,20,45,.06) 1px,transparent 1px);background-size:2ch 1.6em}
+[data-mode=light][data-term-bg="points"] .term .xt{background-image:radial-gradient(rgba(20,20,45,.15) 1px,transparent 1px);background-size:18px 18px}
+[data-mode=light][data-term-bg="lignes"] .term .xt{background-image:linear-gradient(to bottom,transparent calc(1.6em - 1px),rgba(20,20,45,.06) calc(1.6em - 1px),rgba(20,20,45,.06) 1.6em);background-size:100% 1.6em}
+.bg-pop{position:fixed;z-index:999;min-width:220px;padding:12px;border-radius:var(--r2);background:var(--bg2);border:1px solid var(--line2);box-shadow:var(--lift);display:grid;gap:10px;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.bg-pop-row{display:grid;gap:6px;font-size:12px;color:var(--text2)}
+.bg-pop-lbl{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.bg-pop-val{font-variant-numeric:tabular-nums;font-weight:600;color:var(--text)}
+.bg-pop-sel{width:100%;height:30px;padding:0 8px;border-radius:8px;border:1px solid var(--line2);background:var(--bg1);color:var(--text);font:inherit;font-size:12px;cursor:pointer}
+.bg-pop input[type=range]{width:100%;accent-color:var(--acc)}
 /* Derrière l'application : fond d'écran (assombri et flouté au choix), puis l'animation de fond */
 #backdrop{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
 #backdrop[hidden]{display:none}

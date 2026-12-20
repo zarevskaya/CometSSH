@@ -98,24 +98,81 @@ function applyAmbiance(id) {
   return id;
 }
 // Transparence des fenêtres (0 à 60 %) : les fonds deviennent translucides et floutent ce qui est derrière
-// (fond d'écran, animation). Les terminaux restent au moins à 70 % opaques.
+// (fond d'écran, animation). Les terminaux restent au moins à 70 % opaques via le réglage global,
+// et SSH / SFTP disposent en plus de leur propre glissière indépendante (0 à 100 %).
+const TERM_BGS = [
+  ['transparence', 'Transparence (comme SFTP)'],
+  ['neutre', 'Fond neutre'],
+  ['guides', 'Guides (2 esp.)'],
+  ['quadrillage', 'Quadrillage'],
+  ['points', 'Points'],
+  ['lignes', 'Lignes'],
+];
 const glassNow = () => store.get('glass', 0);
+const sshGlassNow = () => {
+  const v = store.get('sshGlass', null);
+  return Number.isInteger(v) && v >= 0 && v <= 100 ? v : glassNow();
+};
+const sftpGlassNow = () => {
+  const v = store.get('sftpGlass', null);
+  return Number.isInteger(v) && v >= 0 && v <= 100 ? v : glassNow();
+};
+const termBgNow = () => {
+  const v = store.get('termBg', 'transparence');
+  return TERM_BGS.some(([k]) => k === v) ? v : 'transparence';
+};
 const glassTerm = hex => {
-  const n = glassNow(); if (!n) return hex;
+  const n = sshGlassNow();
+  if (!n) return hex;
   let h = hex.replace('#', ''); if (h.length === 3) h = [...h].map(c => c + c).join('');
   if (!/^[0-9a-f]{6}$/i.test(h)) return hex;
-  return `rgba(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4, 6), 16)},${Math.max(70, 100 - n) / 100})`;
+  return `rgba(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4, 6), 16)},${(100 - n) / 100})`;
 };
+function applyTermBg(id) {
+  const bg = TERM_BGS.some(([k]) => k === id) ? id : 'transparence';
+  document.documentElement.dataset.termBg = bg;
+  store.set('termBg', bg);
+  if (typeof tabs !== 'undefined') for (const t of tabs) if (t.term) t.term.options.theme = termTheme();
+  return bg;
+}
+function applySshGlass(n) {
+  const v = Number.isFinite(+n) ? Math.max(0, Math.min(100, Math.round(+n))) : 0;
+  const root = document.documentElement;
+  root.dataset.sshGlass = v > 0 ? '1' : '0';
+  root.style.setProperty('--ssh-opq', (100 - v) + '%');
+  store.set('sshGlass', v);
+  if (typeof tabs !== 'undefined') for (const t of tabs) if (t.term) t.term.options.theme = termTheme();
+  return v;
+}
+function applySftpGlass(n) {
+  const v = Number.isFinite(+n) ? Math.max(0, Math.min(100, Math.round(+n))) : 0;
+  const root = document.documentElement;
+  root.dataset.sftpGlass = v > 0 ? '1' : '0';
+  root.style.setProperty('--sftp-opq', (100 - v) + '%');
+  store.set('sftpGlass', v);
+  return v;
+}
 function applyGlass(n) {
   if (!Number.isInteger(n) || n < 0 || n > 60 || n % 5) n = 0;
   const root = document.documentElement;
   root.classList.toggle('glass', n > 0);
   root.style.setProperty('--opq', (100 - n) + '%'); root.style.setProperty('--opq-term', Math.max(70, 100 - n) + '%');
   store.set('glass', n);
+  if (store.get('sshGlass', null) === null) {
+    root.dataset.sshGlass = n > 0 ? '1' : '0';
+    root.style.setProperty('--ssh-opq', (100 - n) + '%');
+  }
+  if (store.get('sftpGlass', null) === null) {
+    root.dataset.sftpGlass = n > 0 ? '1' : '0';
+    root.style.setProperty('--sftp-opq', (100 - n) + '%');
+  }
   if (typeof tabs !== 'undefined') for (const t of tabs) if (t.term) t.term.options.theme = termTheme();
   return n;
 }
 applyGlass(glassNow());
+applyTermBg(termBgNow());
+applySshGlass(sshGlassNow());
+applySftpGlass(sftpGlassNow());
 // Transparence propre à la fenêtre de connexion (0 = opaque → 100 % = transparente sans flou, 85 % par défaut).
 const loginGlassNow = () => store.get('loginGlass', 85);
 function applyLoginGlass(n) {

@@ -64,6 +64,44 @@ function searchBar(t) {
    avec ses dernières sorties. « shell » = identifiant donné par le serveur ; « received » = octets déjà affichés. */
 // Un nom de dossier vient du serveur distant : avec un caractère de contrôle (invisible), on n'y ouvre pas de terminal.
 function safeCwd(p) { return typeof p === 'string' && !/[\x00-\x1f\x7f-\x9f]/.test(p); }
+function openTermBgMenu(anchor) {
+  const existing = document.querySelector('.bg-pop.ssh-bg-pop');
+  document.querySelectorAll('.bg-pop').forEach(x => x.remove());
+  if (existing) { anchor.setAttribute('aria-expanded', 'false'); return; }
+  const curBg = termBgNow();
+  const curGlass = sshGlassNow();
+  const sel = el('select', {
+    className: 'bg-pop-sel',
+    'aria-label': 'Fond du terminal SSH',
+    onchange: e => applyTermBg(e.target.value),
+  }, ...TERM_BGS.map(([k, lbl]) => el('option', { value: k, textContent: lbl, selected: k === curBg })));
+  const valEl = el('span', { className: 'bg-pop-val', textContent: `${curGlass} %` });
+  const range = el('input', {
+    type: 'range', min: '0', max: '100', step: '5', value: String(curGlass),
+    'aria-label': 'Transparence du terminal SSH',
+    oninput: e => {
+      const v = applySshGlass(e.target.value);
+      valEl.textContent = `${v} %`;
+    },
+  });
+  const pop = el('div', { className: 'bg-pop ssh-bg-pop', role: 'dialog', 'aria-label': 'Apparence du terminal SSH' },
+    el('label', { className: 'bg-pop-row' }, el('span', { textContent: 'Fond SSH' }), sel),
+    el('label', { className: 'bg-pop-row' },
+      el('div', { className: 'bg-pop-lbl' }, el('span', { textContent: 'Transparence SSH' }), valEl),
+      range));
+  document.body.append(pop);
+  anchor.setAttribute('aria-expanded', 'true');
+  const r = anchor.getBoundingClientRect();
+  pop.style.top = Math.min(window.innerHeight - pop.offsetHeight - 10, r.bottom + 6) + 'px';
+  pop.style.left = Math.max(10, Math.min(window.innerWidth - pop.offsetWidth - 10, r.right - pop.offsetWidth)) + 'px';
+  const close = ev => {
+    if (!pop.isConnected) { detach(); return; }
+    if (!pop.contains(ev.target) && !anchor.contains(ev.target)) { pop.remove(); anchor.setAttribute('aria-expanded', 'false'); detach(); }
+  };
+  const onEsc = ev => { if (ev.key === 'Escape') { pop.remove(); anchor.setAttribute('aria-expanded', 'false'); detach(); } };
+  const detach = () => { document.removeEventListener('click', close); document.removeEventListener('keydown', onEsc); };
+  setTimeout(() => { document.addEventListener('click', close); document.addEventListener('keydown', onEsc); }, 0);
+}
 function open(h, cwd = '', { shell = null, label = null } = {}) {
   if (cwd && !safeCwd(cwd)) { toast('Ce nom de dossier contient des caractères invisibles : terminal ouvert dans le dossier personnel.', 'error'); cwd = ''; }
   touch(h);
@@ -135,7 +173,8 @@ function open(h, cwd = '', { shell = null, label = null } = {}) {
     send({ t: 'd', d: text }); select(t); term.focus();
   };
   t.tabButtons = [reconnectBtn, iconBtn('search', 'Rechercher dans le terminal (Ctrl+Maj+F)', () => t.openSearch(), 'tsr'),
-    iconBtn('command', 'Commandes enregistrées', () => { select(t); openPalette('commande '); }, 'tsr')];
+    iconBtn('command', 'Commandes enregistrées', () => { select(t); openPalette('commande '); }, 'tsr'),
+    iconBtn('settings', 'Fond et transparence SSH', ev => { ev.stopPropagation(); openTermBgMenu(ev.currentTarget); }, 'tsr')];
   t.onShow = () => { fit.fit(); term.focus(); };
   t.onResize = () => fit.fit();
   t.dispose = () => { t.closed = true; t.ws?.close(4000, 'Onglet fermé'); term.dispose(); };   // 4000 : le serveur ferme le shell aussitôt
