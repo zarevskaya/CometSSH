@@ -116,7 +116,7 @@ function plug(sh, ws, since, resumed) {
           if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'pw-err', msg: 'Aucun mot de passe enregistré pour ce serveur' }));
           return;
         }
-        sh.stream.write('\x15' + pw + '\r');
+        sh.stream.write(pw + '\r');
         record(`mot de passe ${kind} collé`, sh.host.name, sh.ip);
         if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'pw-ok', kind }));
       }
