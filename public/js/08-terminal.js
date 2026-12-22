@@ -94,31 +94,34 @@ function open(h, cwd = '', { shell = null, label = null } = {}) {
      propose un bouton de confirmation pour le coller (injecté côté serveur, jamais envoyé au navigateur).
      Exclut les demandes de passphrase de clé et les invites ssh vers un autre hôte (user@autre:). */
   const PW_RE = /^(?:\[sudo\]\s*)?(?:password|mot de passe)(?:\s+(?:(?:for|pour|de)\s+|d['’])[^\n:]+)?\s*:\s*$/i;
-  const ANSI_RE = /\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[()][0-9A-Za-z]|\x1b[=>]|[\x00-\x08\x0b-\x1f\x7f]/g;
+  const ANSI_RE = /\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[()][0-9A-Za-z]|\x1b[=>]|[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g;
   const decoder = new TextDecoder('utf-8', { fatal: false });
-  let tail = '', pwDismissed = false, pwPromptActive = false, skipReplayUntil = 0;
+  let tail = '', pwDismissed = false, pwPromptActive = false, pwTyped = false, skipReplayUntil = 0;
   const hostNow = () => hosts.find(x => x.id === h.id) || h;
   const pwKind = () => { const hn = hostNow(); return hn?.hasSudoPassword ? 'sudo' : hn?.hasPassword ? 'ssh' : null; };
   const pwTxt = el('span', { className: 'pw-pop-txt' });
   const showPwBar = () => {
     const k = pwKind(); if (!k) return;
+    pwTyped = false;
     pwTxt.textContent = k === 'sudo' ? `Mot de passe sudo pour ${h.name} ?` : `Mot de passe SSH pour ${h.name} ?`;
     pwBar.hidden = false;
+  };
+  const pastePw = () => {
+    if (t.ws?.readyState !== 1) return toast('Terminal déconnecté : reconnectez-le d’abord', 'error');
+    pwBar.hidden = true; pwDismissed = true; pwPromptActive = false; pwTyped = false; tail = '';
+    send({ t: 'pw' });
+    term.focus();
   };
   const pwBar = el('div', { className: 'pw-pop', hidden: true, role: 'dialog', 'aria-label': `Coller le mot de passe pour ${h.name}` },
     icon('key'),
     pwTxt,
-    el('button', { type: 'button', className: 'btn sm primary', onclick: () => {
-      if (t.ws?.readyState !== 1) return toast('Terminal déconnecté : reconnectez-le d’abord', 'error');
-      pwBar.hidden = true; pwDismissed = true; pwPromptActive = false; tail = '';
-      send({ t: 'pw' });
-      term.focus();
-    } }, 'Coller le mot de passe'),
+    el('button', { type: 'button', className: 'btn sm primary', onclick: pastePw },
+      'Coller le mot de passe ', el('kbd', { textContent: 'Entrée' })),
     iconBtn('x', 'Ignorer', () => { pwBar.hidden = true; pwDismissed = true; term.focus(); }, 'sm'));
   box.append(pwBar);
   const checkPwPrompt = bytes => {
     if (!pwKind() || Date.now() < skipReplayUntil) return;
-    const chunk = decoder.decode(bytes, { stream: true }).replace(ANSI_RE, '');
+    const chunk = decoder.decode(bytes, { stream: true }).replace(ANSI_RE, '').replace(/\r/g, '\n');
     if (!chunk) return;
     if (chunk.includes('\n')) pwDismissed = false;
     tail = (tail + chunk).slice(-256);
@@ -172,13 +175,17 @@ function open(h, cwd = '', { shell = null, label = null } = {}) {
     };
   };
   term.onData(d => {
-    if (d.includes('\r') || d.includes('\x03')) { pwBar.hidden = true; pwDismissed = false; pwPromptActive = false; tail = ''; }
+    if (d.includes('\r') || d.includes('\x03')) { pwBar.hidden = true; pwDismissed = false; pwPromptActive = false; pwTyped = false; tail = ''; }
+    else if (!pwBar.hidden) { pwTyped = true; }
     if (t.ws?.readyState === 1) send({ t: 'd', d });
     else if (d === '\r' && t.ws?.readyState === 3) connect();
   });
   term.onResize(({ cols, rows }) => send({ t: 'r', c: cols, r: rows }));
   term.attachCustomKeyEventHandler(e => {
     if (e.type !== 'keydown') return true;
+    if (e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && !pwBar.hidden && !pwTyped) {
+      e.preventDefault(); pastePw(); return false;
+    }
     const k = e.key.toLowerCase();
     if (k === 'k' && (e.metaKey || (e.ctrlKey && e.shiftKey))) { e.preventDefault(); openPalette(); return false; }
     if (k === 'f' && e.metaKey && !e.ctrlKey) { e.preventDefault(); t.bar.open(); return false; }   // Cmd+F sur Mac (Ctrl+F reste au shell)

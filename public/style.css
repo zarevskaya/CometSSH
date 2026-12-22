@@ -649,7 +649,7 @@ dialog.no-top-layer[open]{position:fixed;inset:0;margin:auto;height:fit-content;
   .crumbs,.path{height:30px;min-width:120px}
   .fbottom{padding:4px 10px;font-size:11px}
   #terms.split-v .term,#terms.split-v .filesbox{inset:6px}
-  .pw-pop{left:10px;right:10px;bottom:10px;flex-wrap:wrap;justify-content:space-between}
+  .pw-pop{top:10px;bottom:auto;left:10px;right:10px;flex-wrap:wrap;justify-content:space-between}
   .pw-pop-txt{white-space:normal}
   .split-pop{min-width:0;width:calc(100vw - 20px);left:10px!important}
 }
