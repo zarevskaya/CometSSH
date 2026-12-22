@@ -631,6 +631,28 @@ dialog.no-top-layer[open]{position:fixed;inset:0;margin:auto;height:fit-content;
   .ftools{flex-wrap:wrap}.ftools .lbl{display:none}.ftools .btn.sm{width:34px;padding:0}
   .shortcuts{display:none}
 }
+@media (max-width:640px){
+  #subtabs{flex-direction:column;align-items:stretch;height:auto;padding:0;gap:0}
+  .sub-tabs{height:38px;padding:0 8px;gap:4px}
+  #subtabs .tab{height:30px}
+  #subtabs .tab::after{bottom:-4px}
+  #subtabs .tl{max-width:none;padding:0 8px}
+  .sub-add{width:30px;height:30px}
+  .sub-tools{justify-content:space-between;padding:4px 8px;border-top:1px solid var(--line)}
+  .sub-sep{display:none}
+  .sub-pill{height:28px;padding:0 9px}
+  .sub-pill .lbl{display:inline}
+  .sub-tool{width:28px;height:28px}
+  .ftools{padding:6px;gap:4px}
+  .ftools .fs-refresh,.ftools .fs-btn,.ftools .tool-sep,.ftools .tool-close{display:none}
+  .ftools .ib,.ftools .btn.sm{width:30px;height:30px}
+  .crumbs,.path{height:30px;min-width:120px}
+  .fbottom{padding:4px 10px;font-size:11px}
+  #terms.split-v .term,#terms.split-v .filesbox{inset:6px}
+  .pw-pop{left:10px;right:10px;bottom:10px;flex-wrap:wrap;justify-content:space-between}
+  .pw-pop-txt{white-space:normal}
+  .split-pop{min-width:0;width:calc(100vw - 20px);left:10px!important}
+}
 @media (max-width:520px){
   .grid2{grid-template-columns:1fr}
   .dhead{padding:18px 18px 0}.dbody{padding:16px 18px}.dfoot{padding:12px 18px}

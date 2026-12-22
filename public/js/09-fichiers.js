@@ -530,7 +530,7 @@ function openFiles(h, start = null) {
   t.box = el('div', { className: 'filesbox' },
     el('div', { className: 'ftools' },
       iconBtn('up', 'Dossier parent', () => t.path && go(parentDir(t.path))),
-      iconBtn('refresh', 'Actualiser', () => go(t.path)),
+      iconBtn('refresh', 'Actualiser', () => go(t.path), 'fs-refresh'),
       crumbs, pathInput,
       iconBtn('search', 'Rechercher (Ctrl+F)', () => (sBar.hidden ? startSearch() : endSearch(true)), 'fs-btn'),
       iconBtn('sort', 'Trier', ev => sortMenu(ev.currentTarget), 'fsort-btn'),
