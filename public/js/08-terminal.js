@@ -93,9 +93,10 @@ function open(h, cwd = '', { shell = null, label = null } = {}) {
   /* Détection d'une invite de mot de passe (sudo, ssh, su…) : si ce serveur a un mot de passe enregistré,
      propose un bouton de confirmation pour le coller (injecté côté serveur, jamais envoyé au navigateur). */
   const PW_RE = /(?:(?:\[sudo\]\s*)?(?:password|mot de passe)(?:\s+(?:(?:for|pour|de)\s+|d['’])[^\n:]+)?|(?:enter\s+)?passphrase(?:\s+for[^\n:]+)?|[\w.-]+@[\w.-]+'s\s+password)\s*:\s*$/i;
-  const ANSI_RE = /\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\r/g;
+  const ANSI_RE = /\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[()][0-9A-Za-z]|\x1b[=>]|[\x00-\x08\x0b-\x1f\x7f]/g;
   const decoder = new TextDecoder('utf-8', { fatal: false });
   let tail = '', pwDismissed = false;
+  const hasSavedPw = () => { const hn = hosts.find(x => x.id === h.id) || h; return !!(hn?.hasPassword || hn?.hasSudoPassword); };
   const pwBar = el('div', { className: 'pw-pop', hidden: true, role: 'dialog', 'aria-label': `Coller le mot de passe pour ${h.name}` },
     icon('key'),
     el('span', { className: 'pw-pop-txt', textContent: `Mot de passe pour ${h.name} ?` }),
@@ -107,17 +108,16 @@ function open(h, cwd = '', { shell = null, label = null } = {}) {
     iconBtn('x', 'Ignorer', () => { pwBar.hidden = true; pwDismissed = true; term.focus(); }, 'sm'));
   box.append(pwBar);
   const checkPwPrompt = bytes => {
-    const hostNow = hosts.find(x => x.id === h.id) || h;
-    if (!hostNow?.hasPassword && !hostNow?.hasSudoPassword) return;
+    if (!hasSavedPw()) return;
     const chunk = decoder.decode(bytes, { stream: true }).replace(ANSI_RE, '');
     if (!chunk) return;
+    if (chunk.includes('\n')) pwDismissed = false;
     tail = (tail + chunk).slice(-256);
     const lastLine = tail.split('\n').pop().trimEnd();
     if (PW_RE.test(lastLine)) {
       if (!pwDismissed && pwBar.hidden) pwBar.hidden = false;
-    } else if (chunk.includes('\n')) {
-      pwDismissed = false;
-      if (!pwBar.hidden) pwBar.hidden = true;
+    } else if (chunk.includes('\n') && !pwBar.hidden) {
+      pwBar.hidden = true;
     }
   };
 
@@ -144,7 +144,7 @@ function open(h, cwd = '', { shell = null, label = null } = {}) {
       }
       let m; try { m = JSON.parse(e.data); } catch { return; }
       if (m.t === 'pw-err') { toast(m.msg || 'Aucun mot de passe enregistré pour ce serveur', 'error'); return; }
-      if (m.t === 'pw-ok') { toast('Mot de passe collé', 'ok'); return; }
+      if (m.t === 'pw-ok') { toast(m.kind === 'sudo' ? 'Mot de passe sudo collé' : 'Mot de passe SSH collé', 'ok'); return; }
       if (m.t !== 'id') return;
       if (resuming && !m.resumed) { t.received = 0; term.write('\r\n\x1b[90mLa session précédente a expiré : nouvelle session.\x1b[0m\r\n'); }
       if (m.gap) term.write('\r\n\x1b[90m… (une partie de la sortie n’a pas été conservée)\x1b[0m\r\n');
@@ -194,6 +194,11 @@ function open(h, cwd = '', { shell = null, label = null } = {}) {
   };
   t.subActions = [
     reconnectBtn,
+    iconBtn('key', 'Coller le mot de passe enregistré', () => {
+      select(t);
+      if (!hasSavedPw()) return toast('Aucun mot de passe enregistré sur ce serveur (ouvrez « Modifier »)', 'info');
+      pwDismissed = false; pwBar.hidden = false;
+    }, 'sub-tool'),
     iconBtn('search', 'Rechercher dans le terminal (Ctrl+Maj+F)', () => t.openSearch(), 'sub-tool'),
     iconBtn('command', 'Commandes enregistrées', () => { select(t); openPalette('commande '); }, 'sub-tool'),
     iconBtn('settings', 'Fond et transparence SSH', ev => { ev.stopPropagation(); openTermBgMenu(ev.currentTarget); }, 'sub-tool'),

@@ -104,17 +104,21 @@ function plug(sh, ws, since, resumed) {
         if (sh.lastPwAt && now - sh.lastPwAt < 1500) return;
         sh.lastPwAt = now;
         const fresh = findHost(sh.host.id);
-        let pw = '';
+        let pw = '', kind = 'ssh';
         if (fresh && sameTarget(fresh, sh.host) && fresh.fp && fresh.fp === sh.host.fp) {
-          try { const s = unsealHost(fresh); pw = s.sudoPassword || s.password || ''; } catch {}
+          try {
+            const s = unsealHost(fresh);
+            if (s.sudoPassword) { pw = s.sudoPassword; kind = 'sudo'; }
+            else if (s.password) { pw = s.password; kind = 'ssh'; }
+          } catch {}
         }
         if (!pw || !sh.stream) {
           if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'pw-err', msg: 'Aucun mot de passe enregistré pour ce serveur' }));
           return;
         }
-        sh.stream.write(pw + '\r');
-        record('mot de passe collé', sh.host.name, sh.ip);
-        if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'pw-ok' }));
+        sh.stream.write('\x15' + pw + '\r');
+        record(`mot de passe ${kind} collé`, sh.host.name, sh.ip);
+        if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'pw-ok', kind }));
       }
       if (m.t === 'r') {
         const cols = clamp(m.c, 0, 1000), rows = clamp(m.r, 0, 500);   // valeurs absurdes bornées
