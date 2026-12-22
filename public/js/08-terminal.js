@@ -92,7 +92,7 @@ function open(h, cwd = '', { shell = null, label = null } = {}) {
 
   /* Détection d'une invite de mot de passe (sudo, ssh, su…) : si ce serveur a un mot de passe enregistré,
      propose un bouton de confirmation pour le coller (injecté côté serveur, jamais envoyé au navigateur). */
-  const PW_RE = /(?:(?:\[sudo\]\s*)?(?:password|mot de passe)(?:\s+(?:for|pour|de)\s+[^\n:]+)?|(?:enter\s+)?passphrase(?:\s+for[^\n:]+)?|[\w.-]+@[\w.-]+'s\s+password)\s*:\s*$/i;
+  const PW_RE = /(?:(?:\[sudo\]\s*)?(?:password|mot de passe)(?:\s+(?:(?:for|pour|de)\s+|d['’])[^\n:]+)?|(?:enter\s+)?passphrase(?:\s+for[^\n:]+)?|[\w.-]+@[\w.-]+'s\s+password)\s*:\s*$/i;
   const ANSI_RE = /\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\r/g;
   const decoder = new TextDecoder('utf-8', { fatal: false });
   let tail = '', pwDismissed = false;
@@ -108,7 +108,7 @@ function open(h, cwd = '', { shell = null, label = null } = {}) {
   box.append(pwBar);
   const checkPwPrompt = bytes => {
     const hostNow = hosts.find(x => x.id === h.id) || h;
-    if (!hostNow?.hasPassword) return;
+    if (!hostNow?.hasPassword && !hostNow?.hasSudoPassword) return;
     const chunk = decoder.decode(bytes, { stream: true }).replace(ANSI_RE, '');
     if (!chunk) return;
     tail = (tail + chunk).slice(-256);

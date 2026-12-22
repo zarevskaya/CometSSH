@@ -56,7 +56,7 @@ function hostFields(b) {
 function secretFields(b) {
   const s = {};
   if (b.appKey === true) s.appKey = true;
-  for (const k of ['password', 'key', 'passphrase']) {
+  for (const k of ['password', 'key', 'passphrase', 'sudoPassword']) {
     if (b[k] == null || b[k] === '') continue;
     if (typeof b[k] !== 'string' || b[k].length > 16384) throw new Error('identifiant invalide');
     s[k] = b[k];
@@ -65,14 +65,20 @@ function secretFields(b) {
 }
 const hasCredential = s => !!(s.password || s.key || s.appKey);
 /* Identifiants enregistrés (base) + ceux du formulaire (body). Choisir la clé CometSSH remplace le reste ;
-   saisir un mot de passe ou une clé la quitte. */
+   saisir un mot de passe ou une clé la quitte. sudoPassword est conservé indépendamment. */
 function mergeSecret(base, body) {
   const add = secretFields(body);
-  if (add.appKey) return { appKey: true };
+  const sudo = add.sudoPassword !== undefined ? add.sudoPassword : base.sudoPassword;
+  if (add.appKey) {
+    const s = { appKey: true };
+    if (sudo && !body.clearSudoPassword) s.sudoPassword = sudo;
+    return s;
+  }
   const s = { ...base, ...add };
   if (add.password || add.key) delete s.appKey;
   if (body.clearPassword) delete s.password;
   if (body.clearKey) { delete s.key; delete s.passphrase; }
+  if (body.clearSudoPassword) delete s.sudoPassword;
   return s;
 }
 

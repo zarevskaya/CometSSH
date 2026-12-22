@@ -316,7 +316,7 @@ function hostFormKit(formEl, noteEl, { data = null, stored = () => null } = {}) 
   formEl.addEventListener('change', e => {
     if (!e.target.name) return;
     if (e.target.name === 'password') { clearTimeout(pwTimer); typedPw = e.target.value; }
-    if (e.target.name !== 'name' && e.target.name !== 'group') auto();
+    if (e.target.name !== 'name' && e.target.name !== 'group' && e.target.name !== 'sudoPassword' && e.target.name !== 'clearSudoPassword') auto();
   });
 
   const keyComplete = k => /-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(k) && /-----END [A-Z ]*PRIVATE KEY-----\s*$/.test(k);
@@ -430,8 +430,10 @@ function editHost(h = null) {
   if (h) for (const k of ['name', 'group', 'address', 'port', 'username']) field(k).value = h[k];
   field('password').placeholder = h?.hasPassword ? 'Enregistré · laisser vide pour le conserver' : 'Mot de passe';
   field('key').placeholder = h?.hasKey ? 'Clé enregistrée · laisser vide pour la conserver' : '-----BEGIN OPENSSH PRIVATE KEY-----';
+  field('sudoPassword').placeholder = h?.hasSudoPassword ? 'Enregistré · laisser vide pour le conserver' : 'Pour le collage sur demande (sudo, su…)';
   $('#clearPassword').hidden = !h?.hasPassword;
   $('#clearKey').hidden = !h?.hasKey;
+  $('#clearSudoPassword').hidden = !h?.hasSudoPassword;
   hostKit.setAuth(h?.hasAppKey ? 'app' : h?.hasKey && !h.hasPassword ? 'key' : 'password');
   $('#hostError').textContent = '';
   showFp();

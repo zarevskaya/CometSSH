@@ -106,7 +106,7 @@ function plug(sh, ws, since, resumed) {
         const fresh = findHost(sh.host.id);
         let pw = '';
         if (fresh && sameTarget(fresh, sh.host) && fresh.fp && fresh.fp === sh.host.fp) {
-          try { pw = unsealHost(fresh).password || ''; } catch {}
+          try { const s = unsealHost(fresh); pw = s.sudoPassword || s.password || ''; } catch {}
         }
         if (!pw || !sh.stream) {
           if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'pw-err', msg: 'Aucun mot de passe enregistré pour ce serveur' }));

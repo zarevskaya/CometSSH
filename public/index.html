@@ -360,6 +360,10 @@
       <label class="check" id="clearKey" hidden><input type="checkbox" name="clearKey"> Supprimer la clé enregistrée</label>
     </div>
     <div class="stack" data-fields="app" hidden></div>
+    <div class="field" id="sudoField"><span>Mot de passe sudo (facultatif)</span>
+      <input name="sudoPassword" type="password" placeholder="Pour le collage sur demande (sudo, su…)" autocomplete="new-password">
+      <label class="check" id="clearSudoPassword" hidden><input type="checkbox" name="clearSudoPassword"> Supprimer le mot de passe sudo enregistré</label>
+    </div>
     <div class="fp" id="fpBox" hidden><svg class="i"><use href="#i-shield"/></svg>
       <div class="hl"><span>Empreinte du serveur</span><code id="fpText"></code></div>
       <button type="button" class="btn sm ghost" id="verifyFp">Vérifier l’empreinte</button></div>
