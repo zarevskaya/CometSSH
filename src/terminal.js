@@ -5,7 +5,7 @@ const { WebSocketServer } = require('ws');
 const { sq, validCwd } = require('./util');
 const { clientIp, hostAllowed, sameOrigin } = require('./net');
 const { unsealHost, record, findHost } = require('./store');
-const { Client, connect, NO_FP } = require('./ssh');
+const { Client, connect, NO_FP, sameTarget } = require('./ssh');
 const sessions = require('./sessions');
 
 const wss = new WebSocketServer({ noServer: true, maxPayload: 1 << 20 });
@@ -97,6 +97,24 @@ function plug(sh, ws, since, resumed) {
       if (m.t === 'd' && typeof m.d === 'string') {
         if (!sessions.touch(sh.sid)) return kill(sh, 'Session expirée : reconnectez-vous');   // ne prolonge pas une session déjà expirée
         sh.stream?.write(m.d);
+      }
+      if (m.t === 'pw') {
+        if (!sessions.touch(sh.sid)) return kill(sh, 'Session expirée : reconnectez-vous');
+        const now = Date.now();
+        if (sh.lastPwAt && now - sh.lastPwAt < 1500) return;
+        sh.lastPwAt = now;
+        const fresh = findHost(sh.host.id);
+        let pw = '';
+        if (fresh && sameTarget(fresh, sh.host) && fresh.fp && fresh.fp === sh.host.fp) {
+          try { pw = unsealHost(fresh).password || ''; } catch {}
+        }
+        if (!pw || !sh.stream) {
+          if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'pw-err', msg: 'Aucun mot de passe enregistré pour ce serveur' }));
+          return;
+        }
+        sh.stream.write(pw + '\r');
+        record('mot de passe collé', sh.host.name, sh.ip);
+        if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'pw-ok' }));
       }
       if (m.t === 'r') {
         const cols = clamp(m.c, 0, 1000), rows = clamp(m.r, 0, 500);   // valeurs absurdes bornées

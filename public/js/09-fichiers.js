@@ -509,36 +509,23 @@ function openFiles(h, start = null) {
   picker.onchange = () => { uploadAll(picker.files); picker.value = ''; };
 
   const openSftpGlassMenu = anchor => {
-    const existing = document.querySelector('.bg-pop.sftp-bg-pop');
-    document.querySelectorAll('.bg-pop').forEach(x => x.remove());
-    if (existing) { anchor.setAttribute('aria-expanded', 'false'); return; }
-    const curGlass = sftpGlassNow();
+    const curBg = sftpBgNow(), curGlass = sftpGlassNow();
+    const sel = el('select', { className: 'bg-pop-sel', 'aria-label': 'Fond SFTP', onchange: e => applySftpBg(e.target.value) },
+      ...TERM_BGS.map(([k, lbl]) => el('option', { value: k, textContent: lbl, selected: k === curBg })));
     const valEl = el('span', { className: 'bg-pop-val', textContent: `${curGlass} %` });
-    const range = el('input', {
-      type: 'range', min: '0', max: '100', step: '5', value: String(curGlass),
-      'aria-label': 'Transparence SFTP',
-      oninput: e => {
-        const v = applySftpGlass(e.target.value);
-        valEl.textContent = `${v} %`;
-      },
-    });
-    const pop = el('div', { className: 'bg-pop sftp-bg-pop', role: 'dialog', 'aria-label': 'Transparence SFTP' },
-      el('label', { className: 'bg-pop-row' },
-        el('div', { className: 'bg-pop-lbl' }, el('span', { textContent: 'Transparence SFTP' }), valEl),
-        range));
-    document.body.append(pop);
-    anchor.setAttribute('aria-expanded', 'true');
-    const r = anchor.getBoundingClientRect();
-    pop.style.top = Math.min(window.innerHeight - pop.offsetHeight - 10, r.bottom + 6) + 'px';
-    pop.style.left = Math.max(10, Math.min(window.innerWidth - pop.offsetWidth - 10, r.right - pop.offsetWidth)) + 'px';
-    const close = ev => {
-      if (!pop.isConnected) { detach(); return; }
-      if (!pop.contains(ev.target) && !anchor.contains(ev.target)) { pop.remove(); anchor.setAttribute('aria-expanded', 'false'); detach(); }
-    };
-    const onEsc = ev => { if (ev.key === 'Escape') { pop.remove(); anchor.setAttribute('aria-expanded', 'false'); detach(); } };
-    const detach = () => { document.removeEventListener('click', close); document.removeEventListener('keydown', onEsc); };
-    setTimeout(() => { document.addEventListener('click', close); document.addEventListener('keydown', onEsc); }, 0);
+    const range = el('input', { type: 'range', min: '0', max: '100', step: '5', value: String(curGlass), 'aria-label': 'Transparence SFTP',
+      oninput: e => { valEl.textContent = `${applySftpGlass(e.target.value)} %`; } });
+    openBgPopover(anchor, 'sftp-bg-pop', 'Fond et transparence SFTP', [
+      el('label', { className: 'bg-pop-row' }, el('span', { textContent: 'Fond SFTP' }), sel),
+      el('label', { className: 'bg-pop-row' }, el('div', { className: 'bg-pop-lbl' }, el('span', { textContent: 'Transparence SFTP' }), valEl), range),
+    ]);
   };
+
+  t.subActions = [
+    iconBtn('refresh', 'Actualiser le dossier', () => go(t.path), 'sub-tool'),
+    iconBtn('search', 'Rechercher dans les fichiers (Ctrl+F)', () => (sBar.hidden ? startSearch() : endSearch(true)), 'sub-tool'),
+    iconBtn('settings', 'Fond et transparence SFTP', ev => { ev.stopPropagation(); openSftpGlassMenu(ev.currentTarget); }, 'sub-tool'),
+  ];
 
   t.box = el('div', { className: 'filesbox' },
     el('div', { className: 'ftools' },
@@ -551,7 +538,6 @@ function openFiles(h, start = null) {
         el('button', { type: 'button', className: 'btn sm', title: 'Nouveau fichier', onclick: newFile }, icon('file-plus'), el('span', { className: 'lbl', textContent: 'Fichier' })),
         el('button', { type: 'button', className: 'btn sm', title: 'Nouveau dossier', onclick: mkdir }, icon('folder-plus'), el('span', { className: 'lbl', textContent: 'Dossier' }))),
       el('button', { type: 'button', className: 'btn sm primary', title: 'Envoyer des fichiers (ou glissez-les dans la liste)', onclick: () => picker.click() }, icon('upload'), el('span', { className: 'lbl', textContent: 'Envoyer' })),
-      iconBtn('settings', 'Transparence SFTP', ev => { ev.stopPropagation(); openSftpGlassMenu(ev.currentTarget); }, 'fs-glass'),
       picker, el('span', { className: 'tool-sep' }), iconBtn('x', 'Fermer l’explorateur', () => closeTab(t), 'tool-close')),
     sBar,
     list,

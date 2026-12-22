@@ -65,42 +65,16 @@ function searchBar(t) {
 // Un nom de dossier vient du serveur distant : avec un caractère de contrôle (invisible), on n'y ouvre pas de terminal.
 function safeCwd(p) { return typeof p === 'string' && !/[\x00-\x1f\x7f-\x9f]/.test(p); }
 function openTermBgMenu(anchor) {
-  const existing = document.querySelector('.bg-pop.ssh-bg-pop');
-  document.querySelectorAll('.bg-pop').forEach(x => x.remove());
-  if (existing) { anchor.setAttribute('aria-expanded', 'false'); return; }
-  const curBg = termBgNow();
-  const curGlass = sshGlassNow();
-  const sel = el('select', {
-    className: 'bg-pop-sel',
-    'aria-label': 'Fond du terminal SSH',
-    onchange: e => applyTermBg(e.target.value),
-  }, ...TERM_BGS.map(([k, lbl]) => el('option', { value: k, textContent: lbl, selected: k === curBg })));
+  const curBg = termBgNow(), curGlass = sshGlassNow();
+  const sel = el('select', { className: 'bg-pop-sel', 'aria-label': 'Fond du terminal SSH', onchange: e => applyTermBg(e.target.value) },
+    ...TERM_BGS.map(([k, lbl]) => el('option', { value: k, textContent: lbl, selected: k === curBg })));
   const valEl = el('span', { className: 'bg-pop-val', textContent: `${curGlass} %` });
-  const range = el('input', {
-    type: 'range', min: '0', max: '100', step: '5', value: String(curGlass),
-    'aria-label': 'Transparence du terminal SSH',
-    oninput: e => {
-      const v = applySshGlass(e.target.value);
-      valEl.textContent = `${v} %`;
-    },
-  });
-  const pop = el('div', { className: 'bg-pop ssh-bg-pop', role: 'dialog', 'aria-label': 'Apparence du terminal SSH' },
+  const range = el('input', { type: 'range', min: '0', max: '100', step: '5', value: String(curGlass), 'aria-label': 'Transparence du terminal SSH',
+    oninput: e => { valEl.textContent = `${applySshGlass(e.target.value)} %`; } });
+  openBgPopover(anchor, 'ssh-bg-pop', 'Apparence du terminal SSH', [
     el('label', { className: 'bg-pop-row' }, el('span', { textContent: 'Fond SSH' }), sel),
-    el('label', { className: 'bg-pop-row' },
-      el('div', { className: 'bg-pop-lbl' }, el('span', { textContent: 'Transparence SSH' }), valEl),
-      range));
-  document.body.append(pop);
-  anchor.setAttribute('aria-expanded', 'true');
-  const r = anchor.getBoundingClientRect();
-  pop.style.top = Math.min(window.innerHeight - pop.offsetHeight - 10, r.bottom + 6) + 'px';
-  pop.style.left = Math.max(10, Math.min(window.innerWidth - pop.offsetWidth - 10, r.right - pop.offsetWidth)) + 'px';
-  const close = ev => {
-    if (!pop.isConnected) { detach(); return; }
-    if (!pop.contains(ev.target) && !anchor.contains(ev.target)) { pop.remove(); anchor.setAttribute('aria-expanded', 'false'); detach(); }
-  };
-  const onEsc = ev => { if (ev.key === 'Escape') { pop.remove(); anchor.setAttribute('aria-expanded', 'false'); detach(); } };
-  const detach = () => { document.removeEventListener('click', close); document.removeEventListener('keydown', onEsc); };
-  setTimeout(() => { document.addEventListener('click', close); document.addEventListener('keydown', onEsc); }, 0);
+    el('label', { className: 'bg-pop-row' }, el('div', { className: 'bg-pop-lbl' }, el('span', { textContent: 'Transparence SSH' }), valEl), range),
+  ]);
 }
 function open(h, cwd = '', { shell = null, label = null } = {}) {
   if (cwd && !safeCwd(cwd)) { toast('Ce nom de dossier contient des caractères invisibles : terminal ouvert dans le dossier personnel.', 'error'); cwd = ''; }
@@ -115,6 +89,37 @@ function open(h, cwd = '', { shell = null, label = null } = {}) {
   if (!monoReady) monoLoad.then(() => { if (!t.closed) { term.options.fontFamily = MONO; fit.fit(); } });
   t.bar = searchBar(t); box.append(t.bar);
   t.openSearch = () => { select(t); t.bar.open(); };
+
+  /* Détection d'une invite de mot de passe (sudo, ssh, su…) : si ce serveur a un mot de passe enregistré,
+     propose un bouton de confirmation pour le coller (injecté côté serveur, jamais envoyé au navigateur). */
+  const PW_RE = /(?:(?:\[sudo\]\s*)?(?:password|mot de passe)(?:\s+(?:for|pour|de)\s+[^\n:]+)?|(?:enter\s+)?passphrase(?:\s+for[^\n:]+)?|[\w.-]+@[\w.-]+'s\s+password)\s*:\s*$/i;
+  const ANSI_RE = /\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\r/g;
+  const decoder = new TextDecoder('utf-8', { fatal: false });
+  let tail = '', pwDismissed = false;
+  const pwBar = el('div', { className: 'pw-pop', hidden: true, role: 'dialog', 'aria-label': `Coller le mot de passe pour ${h.name}` },
+    icon('key'),
+    el('span', { className: 'pw-pop-txt', textContent: `Mot de passe pour ${h.name} ?` }),
+    el('button', { type: 'button', className: 'btn sm primary', onclick: () => {
+      pwBar.hidden = true; pwDismissed = true; tail = '';
+      if (t.ws?.readyState === 1) send({ t: 'pw' });
+      term.focus();
+    } }, 'Coller le mot de passe'),
+    iconBtn('x', 'Ignorer', () => { pwBar.hidden = true; pwDismissed = true; term.focus(); }, 'sm'));
+  box.append(pwBar);
+  const checkPwPrompt = bytes => {
+    const hostNow = hosts.find(x => x.id === h.id) || h;
+    if (!hostNow?.hasPassword) return;
+    const chunk = decoder.decode(bytes, { stream: true }).replace(ANSI_RE, '');
+    if (!chunk) return;
+    tail = (tail + chunk).slice(-256);
+    const lastLine = tail.split('\n').pop().trimEnd();
+    if (PW_RE.test(lastLine)) {
+      if (!pwDismissed && pwBar.hidden) pwBar.hidden = false;
+    } else if (chunk.includes('\n')) {
+      pwDismissed = false;
+      if (!pwBar.hidden) pwBar.hidden = true;
+    }
+  };
 
   const send = m => t.ws?.readyState === 1 && t.ws.send(JSON.stringify(m));
   const connect = async () => {
@@ -131,23 +136,31 @@ function open(h, cwd = '', { shell = null, label = null } = {}) {
     const ws = t.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?${q}`);
     ws.binaryType = 'arraybuffer';
     ws.onmessage = e => {
-      if (typeof e.data !== 'string') { t.received += e.data.byteLength; return term.write(new Uint8Array(e.data)); }
+      if (typeof e.data !== 'string') {
+        const bytes = new Uint8Array(e.data);
+        t.received += bytes.byteLength;
+        checkPwPrompt(bytes);
+        return term.write(bytes);
+      }
       let m; try { m = JSON.parse(e.data); } catch { return; }
+      if (m.t === 'pw-err') { toast(m.msg || 'Aucun mot de passe enregistré pour ce serveur', 'error'); return; }
+      if (m.t === 'pw-ok') { toast('Mot de passe collé', 'ok'); return; }
       if (m.t !== 'id') return;
       if (resuming && !m.resumed) { t.received = 0; term.write('\r\n\x1b[90mLa session précédente a expiré : nouvelle session.\x1b[0m\r\n'); }
       if (m.gap) term.write('\r\n\x1b[90m… (une partie de la sortie n’a pas été conservée)\x1b[0m\r\n');
       t.shellId = m.id; saveLayout();
     };
-    ws.onopen = () => { setState(t, 'on'); reconnectBtn.hidden = true; send({ t: 'r', c: term.cols, r: term.rows }); };
+    ws.onopen = () => { setState(t, 'on'); send({ t: 'r', c: term.cols, r: term.rows }); };
     ws.onclose = e => {
       if (t.closed || t.ws !== ws) return;
-      setState(t, 'off'); reconnectBtn.hidden = false;
+      setState(t, 'off'); pwBar.hidden = true;
       term.write(e?.code === 4001
         ? '\r\n\x1b[38;2;108;193;155m●\x1b[0m \x1b[90mCe terminal a été repris dans une autre fenêtre. Entrée pour le récupérer ici.\x1b[0m\r\n'
         : '\r\n\x1b[38;2;108;193;155m●\x1b[0m \x1b[90mDéconnecté. Appuyez sur Entrée pour reconnecter.\x1b[0m\r\n');
     };
   };
   term.onData(d => {
+    if (d.includes('\r') || d.includes('\x03')) { pwBar.hidden = true; pwDismissed = false; tail = ''; }
     if (t.ws?.readyState === 1) send({ t: 'd', d });
     else if (d === '\r' && t.ws?.readyState === 3) connect();
   });
@@ -165,16 +178,26 @@ function open(h, cwd = '', { shell = null, label = null } = {}) {
     return true;
   });
 
-  const reconnectBtn = iconBtn('refresh', 'Reconnecter', () => { select(t); connect(); });
-  reconnectBtn.hidden = true;
+  const refreshTerm = () => {
+    select(t);
+    if (!t.ws || t.ws.readyState >= 2) return connect();
+    fit.fit();
+    term.refresh(0, Math.max(0, term.rows - 1));
+    send({ t: 'r', c: term.cols, r: term.rows });
+    term.focus();
+  };
+  const reconnectBtn = iconBtn('refresh', 'Actualiser / Reconnecter le terminal', refreshTerm, 'sub-tool');
   // Commande enregistrée : tapée dans le terminal, sans Entrée (vous la relisez, la complétez, puis la lancez vous-même).
   t.typeText = text => {
     if (t.ws?.readyState !== 1) return toast('Terminal déconnecté : reconnectez-le d’abord', 'error');
     send({ t: 'd', d: text }); select(t); term.focus();
   };
-  t.tabButtons = [reconnectBtn, iconBtn('search', 'Rechercher dans le terminal (Ctrl+Maj+F)', () => t.openSearch(), 'tsr'),
-    iconBtn('command', 'Commandes enregistrées', () => { select(t); openPalette('commande '); }, 'tsr'),
-    iconBtn('settings', 'Fond et transparence SSH', ev => { ev.stopPropagation(); openTermBgMenu(ev.currentTarget); }, 'tsr')];
+  t.subActions = [
+    reconnectBtn,
+    iconBtn('search', 'Rechercher dans le terminal (Ctrl+Maj+F)', () => t.openSearch(), 'sub-tool'),
+    iconBtn('command', 'Commandes enregistrées', () => { select(t); openPalette('commande '); }, 'sub-tool'),
+    iconBtn('settings', 'Fond et transparence SSH', ev => { ev.stopPropagation(); openTermBgMenu(ev.currentTarget); }, 'sub-tool'),
+  ];
   t.onShow = () => { fit.fit(); term.focus(); };
   t.onResize = () => fit.fit();
   t.dispose = () => { t.closed = true; t.ws?.close(4000, 'Onglet fermé'); term.dispose(); };   // 4000 : le serveur ferme le shell aussitôt

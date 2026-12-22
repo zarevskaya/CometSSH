@@ -74,7 +74,8 @@ function select(t) {
   const g = t && groups.get(t.hostId);
   if (g?.split) {
     const sp = g.split;
-    if (!sp.b && t !== sp.a) sp.b = t;                                 // « Scinder avec un nouvel onglet »
+    if (!sp.a && t !== sp.b) sp.a = t;                                 // « Scinder à gauche avec un nouvel onglet »
+    else if (!sp.b && t !== sp.a) sp.b = t;                            // « Scinder à droite avec un nouvel onglet »
     else if (t !== sp.a && t !== sp.b) sp[g.last === sp.b ? 'b' : 'a'] = t;   // remplace le panneau actif
   }
   if (g) g.last = t;
@@ -95,7 +96,7 @@ function select(t) {
 const splitter = el('div', { className: 'splitter', role: 'separator', title: 'Glisser pour redimensionner · double-clic : moitié-moitié', hidden: true });
 $('#terms').append(splitter);
 function layoutPanes() {
-  const g = current && groups.get(current.hostId), shown = panesOf(g), sp = g?.split?.b && g.split;
+  const g = current && groups.get(current.hostId), shown = panesOf(g), sp = g?.split?.a && g?.split?.b && g.split;
   const vertical = $('#terms').clientWidth > 0 && $('#terms').clientWidth < 700;   // écran étroit : l'un sous l'autre
   for (const x of tabs) {
     x.box.hidden = !shown.includes(x);
@@ -103,6 +104,8 @@ function layoutPanes() {
     x.box.classList.toggle('pane', !!sp && shown.includes(x));
     x.box.classList.toggle('pane-on', !!sp && x === current);
     x.tab.classList.toggle('pane', !!sp && shown.includes(x));
+    const tag = x.tab.querySelector('.pane-tag');
+    if (tag) tag.textContent = sp && x === sp.a ? (vertical ? 'H' : 'G') : sp && x === sp.b ? (vertical ? 'B' : 'D') : '';
   }
   splitter.hidden = !sp;
   $('#terms').classList.toggle('split-v', !!sp && vertical);
@@ -139,33 +142,131 @@ splitter.onpointerdown = e => {
 };
 splitter.ondblclick = () => { const g = current && groups.get(current.hostId); if (g?.split) { g.split.ratio = .5; layoutPanes(); refit(); saveLayout(); } };
 
+function alignSplitOrder(g) {
+  if (!g?.split?.a || !g.split.b) return;
+  const ia = tabs.indexOf(g.split.a), ib = tabs.indexOf(g.split.b);
+  if (ia >= 0 && ib >= 0 && ia > ib) { [tabs[ia], tabs[ib]] = [tabs[ib], tabs[ia]]; }
+}
+
+function swapSplit(g) {
+  if (!g?.split?.a || !g.split.b) return;
+  [g.split.a, g.split.b] = [g.split.b, g.split.a];
+  alignSplitOrder(g);
+  layoutPanes(); renderSubtabs(g); refit(); saveLayout();
+}
+
+function setSplitPane(g, side, target) {
+  const other = side === 'a' ? 'b' : 'a';
+  const ts = groupTabs(g);
+  const curOther = g.split?.[other] || (g.last !== target ? g.last : ts.find(x => x !== target)) || null;
+  if (!curOther) return;
+  if (g.split && g.split[other] === target) return swapSplit(g);
+  g.split = { a: side === 'a' ? target : curOther, b: side === 'b' ? target : curOther, ratio: g.split?.ratio || .5 };
+  alignSplitOrder(g);
+  select(target);
+}
+
+function openSplitNew(g, side, kind) {
+  const h = hosts.find(x => x.id === g.id); if (!h) return;
+  const keep = g.split ? g.split[side === 'a' ? 'b' : 'a'] : g.last;
+  g.split = side === 'a' ? { a: null, b: keep, ratio: g.split?.ratio || .5 } : { a: keep, b: null, ratio: g.split?.ratio || .5 };
+  if (kind === 'files') openFiles(h); else open(h);
+  if (g.split?.a && g.split?.b) { alignSplitOrder(g); renderSubtabs(g); }
+  else { g.split = null; renderSubtabs(g); }
+}
+
+function openSplitPopover(g, anchor) {
+  const existing = document.querySelector('.bg-pop.split-pop');
+  document.querySelectorAll('.bg-pop').forEach(x => x.remove());
+  if (existing) { anchor.setAttribute('aria-expanded', 'false'); return; }
+  const h = hosts.find(x => x.id === g.id), ts = groupTabs(g);
+  const vertical = $('#terms').clientWidth > 0 && $('#terms').clientWidth < 700;
+  const col = (side, title) => {
+    const activeTab = g.split ? g.split[side] : (side === 'a' ? g.last : null);
+    const items = ts.map(t => {
+      const ico = t.kind === 'term' ? 'terminal' : t.kind === 'files' ? 'folder' : 'code';
+      const on = activeTab === t;
+      const sole = ts.length === 1 && !on;
+      return el('button', { type: 'button', className: 'sp-opt' + (on ? ' on' : ''), disabled: sole,
+        title: sole ? 'Ouvrez un second onglet pour scinder' : t.label,
+        onclick: () => { closePop(); setSplitPane(g, side, t); } },
+        icon(ico), el('span', { className: 'ell', textContent: t.label }), on ? icon('check') : '');
+    });
+    const news = h ? [
+      el('div', { className: 'sp-new' },
+        el('button', { type: 'button', className: 'btn sm ghost', onclick: () => { closePop(); openSplitNew(g, side, 'term'); } }, icon('plus'), 'Terminal'),
+        el('button', { type: 'button', className: 'btn sm ghost', onclick: () => { closePop(); openSplitNew(g, side, 'files'); } }, icon('plus'), 'Fichiers'))
+    ] : [];
+    return el('div', { className: 'sp-col' },
+      el('div', { className: 'sp-col-title', textContent: title }),
+      el('div', { className: 'sp-list' }, ...items),
+      ...news);
+  };
+  const closePop = () => { pop.remove(); anchor.setAttribute('aria-expanded', 'false'); detach(); };
+  const pop = el('div', { className: 'bg-pop split-pop', role: 'dialog', 'aria-label': 'Affichage scindé' },
+    el('div', { className: 'sp-head' },
+      el('strong', { textContent: 'Affichage scindé' }),
+      g.split ? el('div', { className: 'sp-head-acts' },
+        el('button', { type: 'button', className: 'btn sm ghost', title: 'Inverser les deux volets',
+          onclick: () => { closePop(); swapSplit(g); } }, icon('swap'), 'Inverser'),
+        el('button', { type: 'button', className: 'btn sm ghost', title: 'Quitter le mode scindé',
+          onclick: () => { closePop(); g.split = null; select(g.last); } }, icon('x'), 'Quitter')) : ''),
+    el('div', { className: 'sp-cols' },
+      col('a', vertical ? 'Volet haut' : 'Volet gauche'),
+      col('b', vertical ? 'Volet bas' : 'Volet droit')));
+  document.body.append(pop);
+  anchor.setAttribute('aria-expanded', 'true');
+  const r = anchor.getBoundingClientRect();
+  pop.style.top = Math.min(window.innerHeight - pop.offsetHeight - 10, r.bottom + 6) + 'px';
+  pop.style.left = Math.max(10, Math.min(window.innerWidth - pop.offsetWidth - 10, r.right - pop.offsetWidth)) + 'px';
+  const close = ev => {
+    if (!pop.isConnected) { detach(); return; }
+    if (!pop.contains(ev.target) && !anchor.contains(ev.target)) closePop();
+  };
+  const onEsc = ev => { if (ev.key === 'Escape') closePop(); };
+  const detach = () => { document.removeEventListener('click', close); document.removeEventListener('keydown', onEsc); };
+  setTimeout(() => { document.addEventListener('click', close); document.addEventListener('keydown', onEsc); }, 0);
+}
+
 function toggleSplit(g, anchor) {
-  if (g.split) { g.split = null; select(g.last); return; }
-  const h = hosts.find(x => x.id === g.id), cur = g.last, others = groupTabs(g).filter(t => t !== cur);
-  const start = b => { g.split = { a: cur, b, ratio: .5 }; };
-  menu(anchor, [
-    ...others.map(t => ({ icon: t.kind === 'term' ? 'terminal' : t.kind === 'files' ? 'folder' : 'code', label: 'À côté : ' + t.label,
-      run: () => { start(t); select(cur); } })),
-    ...(h ? [
-      { icon: 'terminal', label: 'À côté : nouveau terminal', run: () => { start(null); open(h); } },
-      { icon: 'folder', label: 'À côté : explorateur de fichiers', run: () => { start(null); openFiles(h); } },
-    ] : []),
-  ]);
+  const ts = groupTabs(g);
+  if (!g.split && ts.length === 2) {
+    g.split = { a: ts[0], b: ts[1], ratio: .5 };
+    select(g.last || ts[0]);
+    return;
+  }
+  openSplitPopover(g, anchor);
 }
 
 function renderSubtabs(g) {
   const bar = $('#subtabs');
   bar.hidden = !g;
   if (!g) return bar.replaceChildren();
-  const h = hosts.find(x => x.id === g.id);
-  const splitBtn = iconBtn('split', g.split ? 'Quitter l’affichage scindé' : 'Afficher deux onglets côte à côte', ev => toggleSplit(g, ev.currentTarget), 'sub-split' + (g.split ? ' on' : ''));
+  const h = hosts.find(x => x.id === g.id), ts = groupTabs(g);
+  const addBtn = h ? iconBtn('plus', `Ouvrir sur ${h.name}…`, ev => menu(ev.currentTarget, [
+    { icon: 'terminal', label: 'Nouveau terminal', run: () => open(h) },
+    { icon: 'folder', label: 'Explorateur de fichiers', run: () => openFiles(h) },
+  ]), 'sub-add') : '';
+  const tabsZone = el('div', { className: 'sub-tabs' }, ...ts.map(t => t.tab), addBtn);
+
+  const splitBtn = el('button', { type: 'button', className: 'sub-pill sub-split' + (g.split ? ' on' : ''),
+    title: g.split ? 'Configurer l’affichage scindé' : ts.length === 2 ? 'Scinder côte à côte' : 'Afficher deux onglets côte à côte',
+    onclick: ev => { ev.stopPropagation(); toggleSplit(g, ev.currentTarget); } },
+    icon('split'), el('span', { className: 'lbl', textContent: 'Scinder' }));
   splitBtn.setAttribute('aria-pressed', !!g.split);
-  bar.replaceChildren(...groupTabs(g).map(t => t.tab),
-    h ? iconBtn('plus', `Ouvrir sur ${h.name}…`, ev => menu(ev.currentTarget, [
-      { icon: 'terminal', label: 'Nouveau terminal', run: () => open(h) },
-      { icon: 'folder', label: 'Explorateur de fichiers', run: () => openFiles(h) },
-    ]), 'sub-add') : '',
-    groupTabs(g).length > 1 || g.split ? splitBtn : '');
+
+  const splitGroup = el('div', { className: 'sub-split-group' },
+    splitBtn,
+    g.split ? iconBtn('swap', 'Inverser gauche / droite', () => swapSplit(g), 'sub-tool') : '',
+    g.split ? iconBtn('x', 'Quitter l’affichage scindé', () => { g.split = null; select(g.last); }, 'sub-tool') : '');
+
+  const acts = current && current.hostId === g.id && current.subActions?.length ? current.subActions : [];
+  const toolsZone = el('div', { className: 'sub-tools' },
+    splitGroup,
+    acts.length ? el('span', { className: 'sub-sep', ariaHidden: 'true' }) : '',
+    acts.length ? el('div', { className: 'sub-acts', role: 'group', 'aria-label': 'Actions de l’onglet actif' }, ...acts) : '');
+
+  bar.replaceChildren(tabsZone, toolsZone);
 }
 // État d'une machine dans la barre du haut : terminal connecté, nombre d'onglets, fichiers non enregistrés.
 function refreshGroups() {
@@ -234,8 +335,8 @@ function addTab(t, label, ico) {
   t.label = freeLabel(g, label, t.wantLabel);
   t.tab = el('div', { className: 'tab sub', role: 'tab' },
     el('button', { type: 'button', className: 'tl', title: t.label, onclick: () => select(t) },
-      icon(ico), el('span', { className: 'tn', textContent: t.label }), el('span', { className: 'dot' })),
-    ...(t.tabButtons || []), iconBtn('x', 'Fermer l’onglet', () => closeTab(t), 'tx'));
+      icon(ico), el('span', { className: 'tn', textContent: t.label }), el('span', { className: 'pane-tag' }), el('span', { className: 'dot' })),
+    iconBtn('x', 'Fermer l’onglet', () => closeTab(t), 'tx'));
   t.tab.onauxclick = e => { if (e.button === 1) { e.preventDefault(); closeTab(t); } };
   t.box.addEventListener('pointerdown', () => { if (t !== current && t.box.classList.contains('pane')) select(t); }, true);
   $('#terms').append(t.box); tabs.push(t);
@@ -258,9 +359,16 @@ function syncOrder() {
   const hostOrder = [...$('#tabs').children].map(e => [...groups.values()].find(g => g.tab === e)).filter(Boolean);
   const entries = new Map(hostOrder.map(g => [g.id, g])); groups.clear(); for (const [k, g] of entries) groups.set(k, g);
   const cur = current && groups.get(current.hostId);
-  const subOrder = cur ? [...$('#subtabs').children].map(e => byEl.get(e)).filter(Boolean) : [];
+  const subOrder = cur ? [...$('#subtabs').querySelectorAll('.tab.sub')].map(e => byEl.get(e)).filter(Boolean) : [];
   const ordered = [...groups.values()].flatMap(g => g === cur ? subOrder : groupTabs(g));
   tabs.splice(0, tabs.length, ...ordered);
+  if (cur?.split?.a && cur.split.b) {
+    const ia = subOrder.indexOf(cur.split.a), ib = subOrder.indexOf(cur.split.b);
+    if (ia >= 0 && ib >= 0 && ia > ib) {
+      [cur.split.a, cur.split.b] = [cur.split.b, cur.split.a];
+      layoutPanes(); refit();
+    }
+  }
   saveLayout();
 }
 // Ctrl Alt Maj ← / → : déplace le sous-onglet ; ↑ / ↓ : déplace la machine.

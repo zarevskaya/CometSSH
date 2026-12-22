@@ -1,4 +1,4 @@
-/* ---------- Couleur du thème, mode clair/sombre, ambiance, densité et identité ---------- */
+/* ---------- Couleur du thème, mode clair/sombre, ambiance et identité ---------- */
 const THEMES = [['jade', 'Jade'], ['ocean', 'Océan'], ['indigo', 'Indigo'], ['amethyst', 'Améthyste'],
   ['rose', 'Rose'], ['coral', 'Corail'], ['amber', 'Ambre'], ['glacier', 'Glacier']];
 const THEME_SWATCHES = {
@@ -55,18 +55,6 @@ function applyMode(m) {
 }
 lightMedia?.addEventListener?.('change', () => { if (uiMode === 'auto') applyMode('auto'); });
 
-// Densité d'affichage : confortable ou compacte.
-const UI_DENSITIES = [['comfortable', 'Confortable'], ['compact', 'Compacte']];
-let uiDensity = ['comfortable', 'compact'].includes(store.get('densite')) ? store.get('densite') : 'comfortable';
-function applyDensity(d) {
-  if (!['comfortable', 'compact'].includes(d)) d = 'comfortable';
-  uiDensity = d;
-  store.set('densite', d);
-  document.documentElement.dataset.density = d;
-  return d;
-}
-applyDensity(uiDensity);
-
 // Identité personnalisée (nom + sous-titre).
 const brand = { appName: store.get('appName', ''), subtitle: store.get('subtitle', '') };
 function applyBrand({ appName, subtitle } = {}) {
@@ -84,6 +72,10 @@ function applyBrand({ appName, subtitle } = {}) {
   return brand;
 }
 applyBrand();
+if (typeof APP_VERSION === 'string' && APP_VERSION) {
+  const v = 'v' + APP_VERSION;
+  for (const id of ['#appVersion', '#setVersion']) { const n = $(id); if (n) n.textContent = v; }
+}
 // Ambiance : le fond de toute l'application. Gardée aussi sur l'appareil pour la page de connexion.
 const AMBIANCES = [['graphite', 'Graphite', 'L’ambiance d’origine : gris anthracite.', '#09090b'], ['nuit', 'Nuit', 'Bleu marine profond, plus froid.', '#070b14'],
   ['moka', 'Moka', 'Brun chaud, doux pour les yeux le soir.', '#0f0b09'], ['noir', 'Noir pur', 'Noir total, très contrasté ; économise la batterie des écrans OLED.', '#000000']];
@@ -101,7 +93,6 @@ function applyAmbiance(id) {
 // (fond d'écran, animation). Les terminaux restent au moins à 70 % opaques via le réglage global,
 // et SSH / SFTP disposent en plus de leur propre glissière indépendante (0 à 100 %).
 const TERM_BGS = [
-  ['transparence', 'Transparence (comme SFTP)'],
   ['neutre', 'Fond neutre'],
   ['guides', 'Guides (2 esp.)'],
   ['quadrillage', 'Quadrillage'],
@@ -118,8 +109,12 @@ const sftpGlassNow = () => {
   return Number.isInteger(v) && v >= 0 && v <= 100 ? v : glassNow();
 };
 const termBgNow = () => {
-  const v = store.get('termBg', 'transparence');
-  return TERM_BGS.some(([k]) => k === v) ? v : 'transparence';
+  const v = store.get('termBg', 'neutre');
+  return TERM_BGS.some(([k]) => k === v) ? v : 'neutre';
+};
+const sftpBgNow = () => {
+  const v = store.get('sftpBg', 'neutre');
+  return TERM_BGS.some(([k]) => k === v) ? v : 'neutre';
 };
 const glassTerm = hex => {
   const n = sshGlassNow();
@@ -129,10 +124,16 @@ const glassTerm = hex => {
   return `rgba(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4, 6), 16)},${(100 - n) / 100})`;
 };
 function applyTermBg(id) {
-  const bg = TERM_BGS.some(([k]) => k === id) ? id : 'transparence';
+  const bg = TERM_BGS.some(([k]) => k === id) ? id : 'neutre';
   document.documentElement.dataset.termBg = bg;
   store.set('termBg', bg);
   if (typeof tabs !== 'undefined') for (const t of tabs) if (t.term) t.term.options.theme = termTheme();
+  return bg;
+}
+function applySftpBg(id) {
+  const bg = TERM_BGS.some(([k]) => k === id) ? id : 'neutre';
+  document.documentElement.dataset.sftpBg = bg;
+  store.set('sftpBg', bg);
   return bg;
 }
 function applySshGlass(n) {
@@ -151,6 +152,34 @@ function applySftpGlass(n) {
   root.style.setProperty('--sftp-opq', (100 - v) + '%');
   store.set('sftpGlass', v);
   return v;
+}
+function openBgPopover(anchor, cls, label, rows) {
+  const existing = document.querySelector(`.bg-pop.${cls}`);
+  document.querySelectorAll('.bg-pop').forEach(x => x.remove());
+  if (existing) { anchor.setAttribute('aria-expanded', 'false'); return; }
+  const pop = el('div', { className: `bg-pop ${cls}`, role: 'dialog', 'aria-label': label }, ...rows);
+  document.body.append(pop);
+  anchor.setAttribute('aria-expanded', 'true');
+  const place = () => {
+    const r = anchor.getBoundingClientRect();
+    pop.style.top = Math.min(window.innerHeight - pop.offsetHeight - 10, r.bottom + 6) + 'px';
+    pop.style.left = Math.max(10, Math.min(window.innerWidth - pop.offsetWidth - 10, r.right - pop.offsetWidth)) + 'px';
+  };
+  place();
+  const dismiss = () => { pop.remove(); anchor.setAttribute('aria-expanded', 'false'); detach(); };
+  const close = ev => { if (!pop.isConnected) detach(); else if (!pop.contains(ev.target) && !anchor.contains(ev.target)) dismiss(); };
+  const onEsc = ev => { if (ev.key === 'Escape') dismiss(); };
+  const detach = () => {
+    document.removeEventListener('click', close);
+    document.removeEventListener('keydown', onEsc);
+    window.removeEventListener('resize', dismiss);
+  };
+  setTimeout(() => {
+    if (!pop.isConnected) return;
+    document.addEventListener('click', close);
+    document.addEventListener('keydown', onEsc);
+    window.addEventListener('resize', dismiss);
+  }, 0);
 }
 function applyGlass(n) {
   if (!Number.isInteger(n) || n < 0 || n > 60 || n % 5) n = 0;
@@ -171,6 +200,7 @@ function applyGlass(n) {
 }
 applyGlass(glassNow());
 applyTermBg(termBgNow());
+applySftpBg(sftpBgNow());
 applySshGlass(sshGlassNow());
 applySftpGlass(sftpGlassNow());
 // Transparence propre à la fenêtre de connexion (0 = opaque → 100 % = transparente sans flou, 85 % par défaut).

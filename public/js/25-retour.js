@@ -10,29 +10,55 @@ const backNav = (() => {
   let active = false, depth = 0, skip = 0, exitTimer = 0;
   const drawerOpen = () => document.body.classList.contains('drawer');
   const isOpen = l => l === 'drawer' ? drawerOpen() : l.open && l.isConnected;
+  const curStateDepth = () => Number.isInteger(history.state?.cs) ? history.state.cs : 0;
   const push = () => { depth++; history.pushState({ cs: depth }, ''); };
   // Garde : une étape au-dessus du départ, pour qu'un Retour sur l'écran principal reste dans CometSSH.
   function guard() { clearTimeout(exitTimer); exitTimer = 0; if (depth < 1) push(); }
   function close(l) { if (l === 'drawer') closeDrawer(); else l.close(); }
-  // Une fenêtre fermée par l'interface (croix, Échap, bouton) : on retire son étape, sans rien fermer d'autre.
-  function dropSteps(n) { if (n <= 0) return; skip++; depth -= n; history.go(-n); }
+
+  /* Ajuste l'historique vers la profondeur voulue (1 + nombre de fenêtres ouvertes), sans jamais
+     mélanger history.go(-n) (asynchrone) et pushState (synchrone) : tant qu'un history.go est en vol
+     (skip > 0), on attend son popstate avant tout nouvel ajustement. De plus, on ne redescend jamais
+     sous la garde (cs: 1), ce qui empêche définitivement de reculer jusqu'à about:blank. */
+  function syncHistory() {
+    if (!active || skip > 0) return;
+    clearTimeout(exitTimer); exitTimer = 0;
+    const actual = curStateDepth();
+    depth = actual;
+    const target = 1 + layers.length;
+    if (actual < target) {
+      for (let i = actual; i < target; i++) push();
+    } else if (actual > target) {
+      const delta = actual - Math.max(1, target);
+      if (delta > 0) { skip++; depth = actual - delta; history.go(-delta); }
+    }
+  }
 
   // Compare ce qui est ouvert à ce qu'on suit ; appelé à chaque ouverture ou fermeture.
   function reconcile() {
     if (!active) return;
-    let gone = 0;
-    for (let i = layers.length - 1; i >= 0; i--) if (!isOpen(layers[i])) { layers.splice(i, 1); gone++; }
-    dropSteps(gone);
+    for (let i = layers.length - 1; i >= 0; i--) if (!isOpen(layers[i])) layers.splice(i, 1);
     const now = [...document.querySelectorAll('dialog[open]')];
     if (drawerOpen()) now.push('drawer');
-    for (const l of now) if (!layers.includes(l)) { guard(); push(); layers.push(l); }
+    for (const l of now) if (!layers.includes(l)) layers.push(l);
+    syncHistory();
   }
 
   addEventListener('popstate', e => {
     if (!active) return;
-    if (skip) { skip--; return; }
+    if (skip > 0) {
+      skip--;
+      depth = Number.isInteger(e.state?.cs) ? e.state.cs : 0;
+      if (skip === 0) syncHistory();
+      return;
+    }
     const n = Number.isInteger(e.state?.cs) ? e.state.cs : 0;
-    if (n > depth) { skip++; history.go(depth - n); return; }   // Avancer : rien à rouvrir, on revient où l'on était
+    if (n > depth) {
+      const target = Math.max(1, depth);
+      if (n > target) { skip++; history.go(target - n); }
+      else depth = n;
+      return;
+    }
     let back = depth - n;
     depth = n;
     while (back-- > 0 && layers.length) close(layers.pop());   // retirée de la liste d'abord : pas de double retour

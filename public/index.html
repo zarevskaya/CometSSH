@@ -23,6 +23,8 @@
   <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3.75h11l3.25 3.25V18.5a1.75 1.75 0 0 1-1.75 1.75h-11a1.75 1.75 0 0 1-1.75-1.75v-13A1.75 1.75 0 0 1 5 3.75zM8 3.75v4.5h7v-4.5M7.5 20.25V14h9v6.25"/></symbol>
   <symbol id="i-wrap" viewBox="0 0 24 24"><path d="M4 6h16M4 12h13a3 3 0 0 1 0 6h-4m2-2.5L12.5 18l2.5 2.5M4 18h5"/></symbol>
   <symbol id="i-split" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M12 4.5v15"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 16l-3-3 3-3M4 13h16M17 8l3 3-3 3M20 11H4"/></symbol>
+  <symbol id="i-panel-left" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><path d="M9.5 4.5v15"/></symbol>
   <symbol id="i-password" viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="19" height="11" rx="3"/><path d="M7.5 12h.01M12 12h.01M16.5 12h.01" stroke-width="3.2"/></symbol>
   <symbol id="i-hdd" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M8.5 7h7M8.5 10.5h7M8.5 14h7M12 17.5h.01"/></symbol>
   <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="2.75"/><path d="M4.5 5.5v13c0 1.5 3.4 2.75 7.5 2.75s7.5-1.25 7.5-2.75v-13M4.5 12c0 1.5 3.4 2.75 7.5 2.75s7.5-1.25 7.5-2.75"/></symbol>
@@ -245,8 +247,9 @@
 <div id="backdrop" hidden aria-hidden="true"><div class="wp"></div><div class="wp-dim"></div></div>
 <div id="app" hidden>
   <aside id="side">
-    <div class="brand"><span class="mark"><svg viewBox="0 0 24 24"><use href="#i-mark"/></svg></span><span id="sideBrandName">CometSSH</span>
-      <button type="button" class="ib cmd" id="paletteBtn" title="Palette de commandes (Ctrl K)" aria-label="Palette de commandes"><svg class="i"><use href="#i-command"/></svg></button></div>
+    <div class="brand"><span class="mark"><svg viewBox="0 0 24 24"><use href="#i-mark"/></svg></span><span id="sideBrandName">CometSSH</span><span class="ver" id="appVersion"></span>
+      <button type="button" class="ib cmd" id="paletteBtn" title="Palette de commandes (Ctrl K)" aria-label="Palette de commandes"><svg class="i"><use href="#i-command"/></svg></button>
+      <button type="button" class="ib side-col-btn" id="sideCollapse" title="Réduire la barre latérale" aria-label="Réduire la barre latérale"><svg class="i"><use href="#i-panel-left"/></svg></button></div>
     <label class="sbox"><svg class="i"><use href="#i-search"/></svg><input id="search" type="search" placeholder="Filtrer les serveurs" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>
     <div class="side-head"><span>Serveurs <span id="hostCount" class="count"></span></span>
       <button type="button" class="ib" id="add" title="Ajouter un serveur" aria-label="Ajouter un serveur"><svg class="i"><use href="#i-plus"/></svg></button></div>
@@ -263,6 +266,7 @@
   <main>
     <header id="topbar">
       <button type="button" class="ib" id="menu" title="Serveurs" aria-label="Afficher les serveurs"><svg class="i"><use href="#i-menu"/></svg></button>
+      <button type="button" class="ib side-exp-btn" id="sideExpand" title="Afficher la barre latérale" aria-label="Afficher la barre latérale"><svg class="i"><use href="#i-panel-left"/></svg></button>
       <div id="tabs" role="tablist" aria-label="Serveurs ouverts"></div>
       <button type="button" class="kbtn" id="paletteHint"><svg class="i"><use href="#i-search"/></svg><span>Aller à…</span><kbd>Ctrl K</kbd></button>
     </header>
@@ -308,7 +312,7 @@
     <dialog id="settingsDialog" class="settings page" aria-labelledby="setTitle">
       <div class="set-layout">
         <nav class="set-nav" aria-label="Sections des paramètres">
-          <p class="set-title" id="setTitle">Paramètres</p>
+          <p class="set-title" id="setTitle">Paramètres <span class="ver" id="setVersion"></span></p>
           <div class="set-links" id="setLinks" role="tablist" aria-orientation="vertical"></div>
         </nav>
         <section class="set-main">

@@ -26,6 +26,14 @@ const modalOpen = () => document.querySelector('dialog[open]:not(.page)');
 const closeDrawer = () => document.body.classList.remove('drawer');
 $('#menu').onclick = () => document.body.classList.toggle('drawer');
 $('#scrim').onclick = closeDrawer;
+function setSideCollapsed(on) {
+  document.body.classList.toggle('side-collapsed', !!on);
+  store.set('sideCollapsed', !!on);
+  requestAnimationFrame(() => { if (typeof layoutPanes === 'function') { layoutPanes(); refit(); } });
+}
+if (store.get('sideCollapsed', false)) document.body.classList.add('side-collapsed');
+$('#sideCollapse').onclick = () => setSideCollapsed(true);
+$('#sideExpand').onclick = () => setSideCollapsed(false);
 async function logout() { forgetLayout(); await api('/api/logout', 'POST', {}).catch(() => {}); location.reload(); }
 $('#logout').onclick = logout;
 $('#journal').onclick = showLog;
@@ -54,7 +62,10 @@ document.addEventListener('keydown', e => {
     e.preventDefault(); current.openSearch?.();
   }
   else if (e.key === '/' && !typing && !inTerm && !$('#app').hidden && !modalOpen()) {
-    e.preventDefault(); document.body.classList.add('drawer'); $('#search').focus();
+    e.preventDefault();
+    if (document.body.classList.contains('side-collapsed')) setSideCollapsed(false);
+    document.body.classList.add('drawer');
+    $('#search').focus();
   }
 });
 

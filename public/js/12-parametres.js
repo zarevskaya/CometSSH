@@ -520,7 +520,6 @@ function restorePanel({ onDone } = {}) {
       if (what.settings && st?.loginTheme) applyLoginTheme(st.loginTheme);
       if (what.settings && st?.uiMode) applyMode(st.uiMode);
       if (what.settings && st?.ambiance) { applyAmbiance(st.ambiance); }
-      if (what.settings && st?.densite) applyDensity(st.densite);
       if (what.settings && st?.transparence !== undefined) applyGlass(st.transparence);
       if (what.settings && st?.transparenceConnexion !== undefined) applyLoginGlass(st.transparenceConnexion);
       if (what.settings && st?.animation) applyFx(st.animation);
@@ -1072,16 +1071,16 @@ const SETTINGS = [
           el('p', { textContent: 'Une icône, une ou deux lettres et une couleur pour reconnaître chaque serveur d’un coup d’œil : dans la liste, les onglets et l’accueil.' })),
         lookStudio(saved)));
     } },
-  { id: 'appearance', icon: 'palette', label: 'Apparence', group: 'Utilisation', desc: 'Mode clair/sombre, couleurs, ambiances, densité, fonds d’écran, animations, identité et page de connexion. Tout s’applique et s’enregistre immédiatement.',
+  { id: 'appearance', icon: 'palette', label: 'Apparence', group: 'Utilisation', desc: 'Mode clair/sombre, couleurs, ambiances, fonds d’écran, animations, identité et page de connexion. Tout s’applique et s’enregistre immédiatement.',
     render(body, saved) {
       const putSet = patch => saved(api('/api/settings', 'PUT', patch).then(() => true, err => { toast(err.message, 'error'); return false; }));
 
-      // Mode clair/sombre + densité + bouton Réinitialiser
+      // Mode clair/sombre + bouton Réinitialiser
       const resetBtn = button('refresh', 'Réinitialiser', () => {
-        const def = { theme: 'jade', uiMode: 'dark', ambiance: 'graphite', densite: 'comfortable', transparence: 0, animation: 'ciel', fondSombre: 30, fondFlou: 0,
+        const def = { theme: 'jade', uiMode: 'dark', ambiance: 'graphite', transparence: 0, animation: 'ciel', fondSombre: 30, fondFlou: 0,
           loginTheme: 'meme', loginAnimation: 'meme', transparenceConnexion: 85, loginFondSombre: 30, loginFondFlou: 0, glow: { login: true, hosts: true },
           surface: 'default', bgPreset: 'none', loginBgPreset: 'meme', itemColor: 'accent', progress: 'shimmer' };
-        applyTheme(def.theme); applyMode(def.uiMode); applyAmbiance(def.ambiance); applyDensity(def.densite);
+        applyTheme(def.theme); applyMode(def.uiMode); applyAmbiance(def.ambiance);
         applyLoginTheme(def.loginTheme); applyLoginFx(def.loginAnimation); applyLoginGlass(def.transparenceConnexion);
         applyLoginFond({ sombre: def.loginFondSombre, flou: def.loginFondFlou }); applyGlow(def.glow);
         applySurface(def.surface); applyBgPreset(def.bgPreset); applyLoginBgPreset(def.loginBgPreset); applyItemColor(def.itemColor); applyProgress(def.progress);
@@ -1090,13 +1089,11 @@ const SETTINGS = [
       }, 'ghost sm');
       body.append(el('div', { className: 'set-group' },
         el('div', { className: 'set-row-head look-top-head' },
-          el('div', {}, el('h3', { textContent: 'Affichage & densité' }),
-            el('p', { textContent: 'Mode clair, sombre ou automatique, et espacement général de l’interface.' })),
+          el('div', {}, el('h3', { textContent: 'Affichage' }),
+            el('p', { textContent: 'Mode clair, sombre ou automatique.' })),
           resetBtn),
         choice('Mode d’affichage', 'En mode clair, les menus et panneaux passent en clair ; les terminaux gardent un contraste optimal.',
-          UI_MODES, uiMode, v => { applyMode(v); putSet({ uiMode: v }); }),
-        choice('Densité d’affichage', 'Compacte resserre la liste des serveurs, les onglets et les cartes pour afficher plus d’éléments.',
-          UI_DENSITIES, uiDensity, v => { applyDensity(v); putSet({ densite: v }); })));
+          UI_MODES, uiMode, v => { applyMode(v); putSet({ uiMode: v }); })));
 
       const pick = el('div', { className: 'theme-pick' }, el('div', { className: 'swatches' }), el('div', { className: 'tp-slot' }));
       body.append(el('div', { className: 'set-group' },

@@ -2,6 +2,7 @@
 /* Fichiers de l'interface : lus et compressés une seule fois au démarrage, puis servis depuis la mémoire.
    L'ETag permet au navigateur de garder sa copie : un rechargement ne coûte qu'un « 304 Not Modified ». */
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), zlib = require('zlib');
+const { version: APP_VERSION } = require('../package.json');
 const { RULES, fatal } = require('./util');
 const { LOOK_ICONS, LOOK_COLORS } = require('./look');
 
@@ -48,7 +49,7 @@ function bundle() {
   });
   const rules = { username: RULES.username.source, usernameHelp: RULES.usernameHelp, passwordMin: RULES.passwordMin, passwordMax: RULES.passwordMax };
   const look = { icons: LOOK_ICONS, colors: LOOK_COLORS };
-  return Buffer.from(`'use strict';\nconst RULES = ${JSON.stringify(rules)};\nconst LOOK = ${JSON.stringify(look)};\n` + parts.join(''));
+  return Buffer.from(`'use strict';\nconst APP_VERSION = ${JSON.stringify(APP_VERSION)};\nconst RULES = ${JSON.stringify(rules)};\nconst LOOK = ${JSON.stringify(look)};\n` + parts.join(''));
 }
 
 /* Éditeur de texte (CodeMirror 5) : chargé par l'interface seulement à l'ouverture du premier fichier. */
