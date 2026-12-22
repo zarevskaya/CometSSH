@@ -52,7 +52,9 @@ function terminal(ws, req, host, q) {
   if ([...shells.values()].filter(x => x.sid === sid).length >= MAX_PER_SESSION) {
     ws.send(notice('Trop de terminaux ouverts : fermez-en avant d’en ouvrir un autre.')); return ws.close();
   }
-  const sh = { id: crypto.randomBytes(18).toString('base64url'), sid, host, ip: clientIp(req), ssh: new Client(), stream: null,
+  const sh = { id: crypto.randomBytes(18).toString('base64url'), sid, host,
+    target: { address: host.address, port: host.port, username: host.username, fp: host.fp || '' },
+    ip: clientIp(req), ssh: new Client(), stream: null,
     size: { cols: clamp(q.get('cols'), 80, 1000), rows: clamp(q.get('rows'), 24, 500) }, chunks: [], kept: 0, total: 0, ws: null, timer: null, dead: false };
   shells.set(sh.id, sh);
   plug(sh, ws, 0, false);
@@ -100,25 +102,24 @@ function plug(sh, ws, since, resumed) {
       }
       if (m.t === 'pw') {
         if (!sessions.touch(sh.sid)) return kill(sh, 'Session expirée : reconnectez-vous');
+        const reply = obj => { if (ws.readyState === 1) ws.send(JSON.stringify(obj)); };
         const now = Date.now();
-        if (sh.lastPwAt && now - sh.lastPwAt < 1500) return;
-        sh.lastPwAt = now;
+        if (sh.lastPwAt && now - sh.lastPwAt < 1000) return reply({ t: 'pw-err', msg: 'Patientez une seconde avant de réessayer' });
+        if (!sh.stream) return reply({ t: 'pw-err', msg: 'Terminal déconnecté : reconnectez-le d’abord' });
         const fresh = findHost(sh.host.id);
+        if (!fresh || !sameTarget(fresh, sh.target) || !sh.target.fp || fresh.fp !== sh.target.fp)
+          return reply({ t: 'pw-err', msg: 'Serveur modifié depuis l’ouverture : reconnectez le terminal' });
         let pw = '', kind = 'ssh';
-        if (fresh && sameTarget(fresh, sh.host) && fresh.fp && fresh.fp === sh.host.fp) {
-          try {
-            const s = unsealHost(fresh);
-            if (s.sudoPassword) { pw = s.sudoPassword; kind = 'sudo'; }
-            else if (s.password) { pw = s.password; kind = 'ssh'; }
-          } catch {}
-        }
-        if (!pw || !sh.stream) {
-          if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'pw-err', msg: 'Aucun mot de passe enregistré pour ce serveur' }));
-          return;
-        }
+        try {
+          const s = unsealHost(fresh);
+          if (s.sudoPassword) { pw = s.sudoPassword; kind = 'sudo'; }
+          else if (s.password) { pw = s.password; kind = 'ssh'; }
+        } catch {}
+        if (!pw) return reply({ t: 'pw-err', msg: 'Aucun mot de passe enregistré pour ce serveur' });
+        sh.lastPwAt = now;
         sh.stream.write(pw + '\r');
         record(`mot de passe ${kind} collé`, sh.host.name, sh.ip);
-        if (ws.readyState === 1) ws.send(JSON.stringify({ t: 'pw-ok', kind }));
+        reply({ t: 'pw-ok', kind });
       }
       if (m.t === 'r') {
         const cols = clamp(m.c, 0, 1000), rows = clamp(m.r, 0, 500);   // valeurs absurdes bornées

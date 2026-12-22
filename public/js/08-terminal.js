@@ -90,34 +90,45 @@ function open(h, cwd = '', { shell = null, label = null } = {}) {
   t.bar = searchBar(t); box.append(t.bar);
   t.openSearch = () => { select(t); t.bar.open(); };
 
-  /* Détection d'une invite de mot de passe (sudo, ssh, su…) : si ce serveur a un mot de passe enregistré,
-     propose un bouton de confirmation pour le coller (injecté côté serveur, jamais envoyé au navigateur). */
-  const PW_RE = /(?:(?:\[sudo\]\s*)?(?:password|mot de passe)(?:\s+(?:(?:for|pour|de)\s+|d['’])[^\n:]+)?|(?:enter\s+)?passphrase(?:\s+for[^\n:]+)?|[\w.-]+@[\w.-]+'s\s+password)\s*:\s*$/i;
+  /* Détection d'une invite de mot de passe locale (sudo, su, password…) : si ce serveur a un mot de passe enregistré,
+     propose un bouton de confirmation pour le coller (injecté côté serveur, jamais envoyé au navigateur).
+     Exclut les demandes de passphrase de clé et les invites ssh vers un autre hôte (user@autre:). */
+  const PW_RE = /^(?:\[sudo\]\s*)?(?:password|mot de passe)(?:\s+(?:(?:for|pour|de)\s+|d['’])[^\n:]+)?\s*:\s*$/i;
   const ANSI_RE = /\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[()][0-9A-Za-z]|\x1b[=>]|[\x00-\x08\x0b-\x1f\x7f]/g;
   const decoder = new TextDecoder('utf-8', { fatal: false });
-  let tail = '', pwDismissed = false;
-  const hasSavedPw = () => { const hn = hosts.find(x => x.id === h.id) || h; return !!(hn?.hasPassword || hn?.hasSudoPassword); };
+  let tail = '', pwDismissed = false, pwPromptActive = false, skipReplayUntil = 0;
+  const hostNow = () => hosts.find(x => x.id === h.id) || h;
+  const pwKind = () => { const hn = hostNow(); return hn?.hasSudoPassword ? 'sudo' : hn?.hasPassword ? 'ssh' : null; };
+  const pwTxt = el('span', { className: 'pw-pop-txt' });
+  const showPwBar = () => {
+    const k = pwKind(); if (!k) return;
+    pwTxt.textContent = k === 'sudo' ? `Mot de passe sudo pour ${h.name} ?` : `Mot de passe SSH pour ${h.name} ?`;
+    pwBar.hidden = false;
+  };
   const pwBar = el('div', { className: 'pw-pop', hidden: true, role: 'dialog', 'aria-label': `Coller le mot de passe pour ${h.name}` },
     icon('key'),
-    el('span', { className: 'pw-pop-txt', textContent: `Mot de passe pour ${h.name} ?` }),
+    pwTxt,
     el('button', { type: 'button', className: 'btn sm primary', onclick: () => {
-      pwBar.hidden = true; pwDismissed = true; tail = '';
-      if (t.ws?.readyState === 1) send({ t: 'pw' });
+      if (t.ws?.readyState !== 1) return toast('Terminal déconnecté : reconnectez-le d’abord', 'error');
+      pwBar.hidden = true; pwDismissed = true; pwPromptActive = false; tail = '';
+      send({ t: 'pw' });
       term.focus();
     } }, 'Coller le mot de passe'),
     iconBtn('x', 'Ignorer', () => { pwBar.hidden = true; pwDismissed = true; term.focus(); }, 'sm'));
   box.append(pwBar);
   const checkPwPrompt = bytes => {
-    if (!hasSavedPw()) return;
+    if (!pwKind() || Date.now() < skipReplayUntil) return;
     const chunk = decoder.decode(bytes, { stream: true }).replace(ANSI_RE, '');
     if (!chunk) return;
     if (chunk.includes('\n')) pwDismissed = false;
     tail = (tail + chunk).slice(-256);
-    const lastLine = tail.split('\n').pop().trimEnd();
+    const lastLine = tail.split('\n').pop().trim();
     if (PW_RE.test(lastLine)) {
-      if (!pwDismissed && pwBar.hidden) pwBar.hidden = false;
-    } else if (chunk.includes('\n') && !pwBar.hidden) {
-      pwBar.hidden = true;
+      pwPromptActive = true;
+      if (!pwDismissed && pwBar.hidden) showPwBar();
+    } else if (chunk.includes('\n')) {
+      pwPromptActive = false;
+      if (!pwBar.hidden) pwBar.hidden = true;
     }
   };
 
@@ -143,9 +154,10 @@ function open(h, cwd = '', { shell = null, label = null } = {}) {
         return term.write(bytes);
       }
       let m; try { m = JSON.parse(e.data); } catch { return; }
-      if (m.t === 'pw-err') { toast(m.msg || 'Aucun mot de passe enregistré pour ce serveur', 'error'); return; }
+      if (m.t === 'pw-err') { pwDismissed = false; toast(m.msg || 'Aucun mot de passe enregistré pour ce serveur', 'error'); return; }
       if (m.t === 'pw-ok') { toast(m.kind === 'sudo' ? 'Mot de passe sudo collé' : 'Mot de passe SSH collé', 'ok'); return; }
       if (m.t !== 'id') return;
+      if (m.resumed) skipReplayUntil = Date.now() + 250;
       if (resuming && !m.resumed) { t.received = 0; term.write('\r\n\x1b[90mLa session précédente a expiré : nouvelle session.\x1b[0m\r\n'); }
       if (m.gap) term.write('\r\n\x1b[90m… (une partie de la sortie n’a pas été conservée)\x1b[0m\r\n');
       t.shellId = m.id; saveLayout();
@@ -160,7 +172,7 @@ function open(h, cwd = '', { shell = null, label = null } = {}) {
     };
   };
   term.onData(d => {
-    if (d.includes('\r') || d.includes('\x03')) { pwBar.hidden = true; pwDismissed = false; tail = ''; }
+    if (d.includes('\r') || d.includes('\x03')) { pwBar.hidden = true; pwDismissed = false; pwPromptActive = false; tail = ''; }
     if (t.ws?.readyState === 1) send({ t: 'd', d });
     else if (d === '\r' && t.ws?.readyState === 3) connect();
   });
@@ -194,10 +206,12 @@ function open(h, cwd = '', { shell = null, label = null } = {}) {
   };
   t.subActions = [
     reconnectBtn,
-    iconBtn('key', 'Coller le mot de passe enregistré', () => {
+    iconBtn('key', 'Coller le mot de passe enregistré', async () => {
       select(t);
-      if (!hasSavedPw()) return toast('Aucun mot de passe enregistré sur ce serveur (ouvrez « Modifier »)', 'info');
-      pwDismissed = false; pwBar.hidden = false;
+      if (!pwKind()) return toast('Aucun mot de passe enregistré sur ce serveur (ouvrez « Modifier »)', 'info');
+      if (!pwPromptActive && !await ask({ title: 'Aucune invite détectée', ok: 'Afficher le bouton', danger: true,
+        detail: 'Le terminal ne semble pas demander de mot de passe actuellement. Si vous collez maintenant, le mot de passe risque d’apparaître en clair dans le terminal.' })) return;
+      pwDismissed = false; showPwBar();
     }, 'sub-tool'),
     iconBtn('search', 'Rechercher dans le terminal (Ctrl+Maj+F)', () => t.openSearch(), 'sub-tool'),
     iconBtn('command', 'Commandes enregistrées', () => { select(t); openPalette('commande '); }, 'sub-tool'),

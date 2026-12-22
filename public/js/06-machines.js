@@ -97,8 +97,9 @@ function refreshAvatars(h) {
 }
 let lookTarget = null;   // serveur dont l'apparence s'ouvre en arrivant dans Paramètres › Organisation
 function authBadge(h) {
-  const [ico, cls, label] = h.hasAppKey ? ['keygen', 'key', 'Connexion par la clé CometSSH'] : h.hasKey ? ['key', 'key', h.hasPassword ? 'Connexion par clé SSH (mot de passe aussi enregistré)' : 'Connexion par clé SSH']
-    : h.hasPassword ? ['password', 'pw', 'Connexion par mot de passe'] : ['alert', 'none', 'Identifiants à compléter : ouvrez « Modifier »'];
+  const sudo = h.hasSudoPassword ? ' · mot de passe sudo enregistré' : '';
+  const [ico, cls, label] = h.hasAppKey ? ['keygen', 'key', 'Connexion par la clé CometSSH' + sudo] : h.hasKey ? ['key', 'key', (h.hasPassword ? 'Connexion par clé SSH (mot de passe aussi enregistré)' : 'Connexion par clé SSH') + sudo]
+    : h.hasPassword ? ['password', 'pw', 'Connexion par mot de passe' + sudo] : ['alert', 'none', 'Identifiants à compléter : ouvrez « Modifier »'];
   const b = el('span', { className: 'au ' + cls, title: label }, icon(ico));
   b.setAttribute('aria-label', label); b.setAttribute('role', 'img');
   return b;
@@ -280,8 +281,10 @@ function hostFormKit(formEl, noteEl, { data = null, stored = () => null } = {}) 
   function setAuth(mode) {
     for (const b of formEl.querySelectorAll('[data-auth]')) b.setAttribute('aria-pressed', b.dataset.auth === mode);
     for (const x of formEl.querySelectorAll('[data-fields]')) x.hidden = x.dataset.fields !== mode;
+    const h = stored(), clrPw = formEl.querySelector('#clearPassword');
+    if (clrPw) clrPw.hidden = !h?.hasPassword || mode === 'app';
     if (mode === 'app') {
-      const d = formNow(), h = stored();
+      const d = formNow();
       setAppUser = appKeyPanel(formEl.querySelector('[data-fields=app]'), d.username,
         { install: installKey, savedPw: !!(h?.hasPassword && sameTarget(h, String(d.address || '').trim(), Number(d.port || 22), d.username)) });
     }
@@ -418,6 +421,9 @@ function hostFormKit(formEl, noteEl, { data = null, stored = () => null } = {}) 
 
 /* ---------- Fenêtre « Nouveau serveur » / « Modifier » ---------- */
 const form = $('#hostForm'), field = k => form.elements[k];
+// Débloque sudoPassword uniquement sur interaction directe : empêche le remplissage automatique navigateur / Bitwarden.
+field('sudoPassword').addEventListener('pointerdown', e => { e.currentTarget.readOnly = false; });
+field('sudoPassword').addEventListener('focus', e => { e.currentTarget.readOnly = false; });
 let editing = null;
 const hostKit = hostFormKit(form, $('#testResult'), { data: () => formData(), stored: () => editing });
 const formData = () => ({ ...hostKit.values(), ...(editing && { id: editing.id }) });
@@ -430,7 +436,11 @@ function editHost(h = null) {
   if (h) for (const k of ['name', 'group', 'address', 'port', 'username']) field(k).value = h[k];
   field('password').placeholder = h?.hasPassword ? 'Enregistré · laisser vide pour le conserver' : 'Mot de passe';
   field('key').placeholder = h?.hasKey ? 'Clé enregistrée · laisser vide pour la conserver' : '-----BEGIN OPENSSH PRIVATE KEY-----';
-  field('sudoPassword').placeholder = h?.hasSudoPassword ? 'Enregistré · laisser vide pour le conserver' : 'Pour le collage sur demande (sudo, su…)';
+  const sudoIn = field('sudoPassword');
+  sudoIn.readOnly = true;
+  sudoIn.placeholder = h?.hasSudoPassword ? 'Enregistré · laisser vide pour le conserver' : 'Pour le collage sur demande (sudo, su…)';
+  $('#sudoSummary').textContent = h?.hasSudoPassword ? 'Mot de passe sudo enregistré (cliquez pour modifier ou supprimer)' : 'Mot de passe sudo différent (facultatif)';
+  $('#sudoBox').open = !!h?.hasSudoPassword;
   $('#clearPassword').hidden = !h?.hasPassword;
   $('#clearKey').hidden = !h?.hasKey;
   $('#clearSudoPassword').hidden = !h?.hasSudoPassword;

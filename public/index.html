@@ -352,7 +352,6 @@
     </div>
     <div class="stack" data-fields="password">
       <input name="password" type="password" placeholder="Mot de passe" autocomplete="new-password">
-      <label class="check" id="clearPassword" hidden><input type="checkbox" name="clearPassword"> Supprimer le mot de passe enregistré</label>
     </div>
     <div class="stack" data-fields="key" hidden>
       <textarea name="key" rows="4" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----" spellcheck="false"></textarea>
@@ -360,10 +359,15 @@
       <label class="check" id="clearKey" hidden><input type="checkbox" name="clearKey"> Supprimer la clé enregistrée</label>
     </div>
     <div class="stack" data-fields="app" hidden></div>
-    <div class="field" id="sudoField"><span>Mot de passe sudo (facultatif)</span>
-      <input name="sudoPassword" type="password" placeholder="Pour le collage sur demande (sudo, su…)" autocomplete="off" data-bwignore="true" data-lpignore="true" data-1p-ignore="true">
-      <label class="check" id="clearSudoPassword" hidden><input type="checkbox" name="clearSudoPassword"> Supprimer le mot de passe sudo enregistré</label>
-    </div>
+    <label class="check" id="clearPassword" hidden><input type="checkbox" name="clearPassword"> Supprimer le mot de passe SSH enregistré</label>
+    <details class="ak-auto" id="sudoBox">
+      <summary id="sudoSummary">Mot de passe sudo (facultatif)</summary>
+      <div class="ak-auto-body">
+        <input name="sudoPassword" type="password" readonly placeholder="Pour le collage sur demande (sudo, su…)" autocomplete="off" data-bwignore="true" data-lpignore="true" data-1p-ignore="true">
+        <label class="check" id="clearSudoPassword" hidden><input type="checkbox" name="clearSudoPassword"> Supprimer le mot de passe sudo enregistré</label>
+        <small class="help">Facultatif. Si renseigné, il sera utilisé à la place du mot de passe SSH lors des demandes sudo/su. Laissez vide pour utiliser directement le mot de passe SSH.</small>
+      </div>
+    </details>
     <div class="fp" id="fpBox" hidden><svg class="i"><use href="#i-shield"/></svg>
       <div class="hl"><span>Empreinte du serveur</span><code id="fpText"></code></div>
       <button type="button" class="btn sm ghost" id="verifyFp">Vérifier l’empreinte</button></div>
