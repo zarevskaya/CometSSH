@@ -33,7 +33,7 @@ Conçue pour un usage personnel ou homelab (**un seul compte administrateur**), 
 - **Clé SSH dédiée en un clic** — CometSSH génère sa propre clé de connexion (ou utilise votre mot de passe / clé existante), sans configuration manuelle compliquée.
 - **Explorateur de fichiers (SFTP) & éditeur** — Parcourez vos dossiers, triez et recherchez (`Ctrl+F`) dans un répertoire ou sur tout le serveur, compressez/extrayez des archives `.zip` et `.tar.gz`, et modifiez vos fichiers de configuration avec coloration syntaxique (YAML, Nginx, JSON, shell…).
 - **Tableau de bord & surveillance** — Suivi en direct de la santé de vos serveurs Linux (CPU, RAM, disque, swap, temps d'activité) et analyse des journaux de sécurité en lecture seule (tentatives d'intrusion, balayages, état `fail2ban`, mises à jour système en attente).
-- **Alertes** — Notifications **e-mail (SMTP)** ou **Gotify** dès qu'un serveur devient injoignable, qu'une alerte de sécurité apparaît, qu'un disque dépasse 90 %, qu'une mise à jour attend ou qu'une sauvegarde échoue.
+- **Alertes** — Notifications **e-mail (SMTP)**, **Gotify**, **ntfy** ou **Discord** dès qu'un serveur devient injoignable, qu'une alerte de sécurité apparaît, qu'un disque dépasse 90 %, qu'une mise à jour attend ou qu'une sauvegarde échoue.
 - **Sauvegardes portables** — Export et import en un clic d'une sauvegarde chiffrée par mot de passe (manuelle ou automatique dans `data/sauvegardes/`), pour restaurer facilement vos serveurs sur une nouvelle machine.
 - **Personnalisation & mobile** — Groupes, icônes, 8 couleurs d'accent, 4 ambiances (dont Noir OLED), fond d'écran, transparence, et interface tactile installable comme application sur smartphone (**PWA**).
 

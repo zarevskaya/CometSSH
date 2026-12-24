@@ -20,11 +20,16 @@ const opened = (s, k) => { try { return s ? unseal(s)[k] || '' : ''; } catch { r
 const token = () => opened(db.notify?.secret, 'token');
 const mailPassword = () => opened(db.notify?.email?.secret, 'password');
 const email = () => db.notify?.email || null;
+const ntfyCfg = () => db.notify?.ntfy || null;
+const ntfyToken = () => opened(db.notify?.ntfy?.secret, 'token');
+const discordCfg = () => db.notify?.discord || null;
 
 const gotifyActive = () => !!(db.notify?.enabled && db.notify.url && token());
 const emailReady = e => !!(e?.host && e.port && e.from && e.to?.length);
 const emailActive = () => !!(email()?.enabled && emailReady(email()) && (!email().user || mailPassword()));
-const active = () => gotifyActive() || emailActive();
+const ntfyActive = () => !!(ntfyCfg()?.enabled && ntfyCfg().url && isHttps(ntfyCfg().url));
+const discordActive = () => !!(discordCfg()?.enabled && discordCfg().url && isHttps(discordCfg().url));
+const active = () => gotifyActive() || emailActive() || ntfyActive() || discordActive();
 
 /* ---------- Validation ---------- */
 /* Adresse du serveur Gotify : HTTPS obligatoire (choix de sécurité : sans chiffrement, le jeton et le contenu des alertes
@@ -99,9 +104,62 @@ async function mail({ title, message }, e = email(), pass = mailPassword()) {
     text: `${message}\n\n--\nCometSSH · pour changer ces alertes : Paramètres › Notifications.` });
 }
 
+// Envoie un message ntfy (HTTPS obligatoire, jeton Bearer facultatif).
+async function ntfy({ title, message, priority = 5 }, url = ntfyCfg()?.url, tok = ntfyToken()) {
+  if (!url) return { ok: false, error: 'ntfy n’est pas configuré' };
+  if (!isHttps(url)) return { ok: false, error: 'ntfy doit être en HTTPS (adresse en https://)' };
+  const target = await resolveNotifyTarget(new URL(url).hostname);
+  if (target.error) return { ok: false, error: `ntfy : ${target.error}` };
+  if (!target.lookup) return { ok: false, error: 'ntfy injoignable (adresse introuvable)' };
+  try {
+    const headers = {
+      'Content-Type': 'text/plain; charset=utf-8',
+      'User-Agent': 'CometSSH',
+      Title: String(title || 'CometSSH').replace(/[\r\n]/g, ' '),
+      Priority: priority >= 8 ? 'high' : 'default',
+    };
+    if (tok) headers.Authorization = `Bearer ${tok}`;
+    const r = await postHttps(url, headers, String(message || ''), target.lookup, 10000);
+    if (r.status >= 200 && r.status < 300) return { ok: true };
+    if (r.status >= 300 && r.status < 400) return { ok: false, error: 'ntfy a répondu par une redirection, refusée par sécurité' };
+    if (r.status === 401 || r.status === 403) return { ok: false, error: 'accès refusé par ntfy : vérifiez le jeton Bearer' };
+    return { ok: false, error: `ntfy a répondu ${r.status}` };
+  } catch (e) {
+    const code = e.code || e.cause?.code, msg = e.cause?.message || e.message;
+    const why = e.name === 'TimeoutError' ? 'délai dépassé' : code === 'ENOTFOUND' ? 'adresse introuvable'
+      : code === 'ECONNREFUSED' ? 'connexion refusée' : msg;
+    return { ok: false, error: `ntfy injoignable (${why})` };
+  }
+}
+
+// Envoie un message via Webhook Discord (HTTPS obligatoire).
+async function discord({ title, message, priority = 5 }, url = discordCfg()?.url) {
+  if (!url) return { ok: false, error: 'Discord n’est pas configuré' };
+  if (!isHttps(url)) return { ok: false, error: 'Le webhook Discord doit être en HTTPS (https://)' };
+  const target = await resolveNotifyTarget(new URL(url).hostname);
+  if (target.error) return { ok: false, error: `Discord : ${target.error}` };
+  if (!target.lookup) return { ok: false, error: 'Discord injoignable (adresse introuvable)' };
+  try {
+    const color = priority >= 8 ? 0xef4444 : 0x3b82f6;
+    const payload = JSON.stringify({ embeds: [{ title: title || 'CometSSH', description: String(message || '').slice(0, 4000), color }] });
+    const r = await postHttps(url, { 'Content-Type': 'application/json', 'User-Agent': 'CometSSH' }, payload, target.lookup, 10000);
+    if (r.status >= 200 && r.status < 300) return { ok: true };
+    if (r.status >= 300 && r.status < 400) return { ok: false, error: 'Discord a répondu par une redirection, refusée par sécurité' };
+    if (r.status === 401 || r.status === 403 || r.status === 404) return { ok: false, error: 'URL de webhook Discord invalide ou révoquée' };
+    return { ok: false, error: `Discord a répondu ${r.status}` };
+  } catch (e) {
+    const code = e.code || e.cause?.code, msg = e.cause?.message || e.message;
+    const why = e.name === 'TimeoutError' ? 'délai dépassé' : code === 'ENOTFOUND' ? 'adresse introuvable'
+      : code === 'ECONNREFUSED' ? 'connexion refusée' : msg;
+    return { ok: false, error: `Discord injoignable (${why})` };
+  }
+}
+
 const CHANNELS = [
   { id: 'gotify', label: 'Gotify', on: gotifyActive, send: msg => gotify(msg) },
   { id: 'email', label: 'e-mail', on: emailActive, send: msg => mail(msg) },
+  { id: 'ntfy', label: 'ntfy', on: ntfyActive, send: msg => ntfy(msg) },
+  { id: 'discord', label: 'Discord', on: discordActive, send: msg => discord(msg) },
 ];
 
 // Envoi d'une alerte sur chaque canal actif, si l'évènement est activé. Un échec est noté au journal, au plus une fois par heure et par canal.
@@ -115,7 +173,7 @@ async function alert(event, msg) {
 }
 
 /* ---------- Réglages ---------- */
-function setConfig({ enabled, url, token: tok, events: ev, email: em }) {
+function setConfig({ enabled, url, token: tok, events: ev, email: em, ntfy: nf, discord: dc }) {
   const cur = db.notify || { enabled: false, url: '', events: { ...DEFAULT_EVENTS } };
   const next = { ...cur, events: { ...DEFAULT_EVENTS, ...cur.events } };
   if (url !== undefined) next.url = url;
@@ -131,8 +189,23 @@ function setConfig({ enabled, url, token: tok, events: ev, email: em }) {
     if (!e.secret) delete e.secret;
     next.email = e;
   }
+  if (nf) {
+    const n = { enabled: false, url: '', ...cur.ntfy };
+    if (nf.url !== undefined) n.url = nf.url;
+    if (nf.enabled !== undefined) n.enabled = nf.enabled;
+    if (nf.token !== undefined) n.secret = nf.token ? seal({ token: nf.token }) : undefined;
+    if (!n.secret) delete n.secret;
+    next.ntfy = n;
+  }
+  if (dc) {
+    const d = { enabled: false, url: '', ...cur.discord };
+    if (dc.url !== undefined) d.url = dc.url;
+    if (dc.enabled !== undefined) d.enabled = dc.enabled;
+    next.discord = d;
+  }
   db.notify = next;
 }
 
-module.exports = { EVENTS, SECURITY, config, events, token, email, mailPassword, active, gotifyActive, emailActive,
-  cleanUrl, isHttps, NOT_HTTPS, validToken, validHost, validAddress, addressList, gotify, mail, alert, setConfig };
+module.exports = { EVENTS, SECURITY, config, events, token, email, mailPassword, ntfyCfg, ntfyToken, discordCfg,
+  active, gotifyActive, emailActive, ntfyActive, discordActive,
+  cleanUrl, isHttps, NOT_HTTPS, validToken, validHost, validAddress, addressList, gotify, mail, ntfy, discord, alert, setConfig };

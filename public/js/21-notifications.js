@@ -19,7 +19,7 @@ const MAIL_PROVIDERS = [
   ['other', 'Autre', '', 587, 'auto', 'Les réglages SMTP sont donnés par votre fournisseur de messagerie (souvent dans son aide, rubrique « logiciel de messagerie »).'],
 ];
 const providerOf = host => MAIL_PROVIDERS.find(p => p[2] && p[2] === host)?.[0] || (host ? 'other' : 'gmail');
-const NOTIFY_FIELDS = { url: 'url', token: 'token', mailHost: 'host', mailPort: 'port', mailUser: 'user', mailPassword: 'password', mailFrom: 'from', mailTo: 'to' };
+const NOTIFY_FIELDS = { url: 'url', token: 'token', mailHost: 'host', mailPort: 'port', mailUser: 'user', mailPassword: 'password', mailFrom: 'from', mailTo: 'to', ntfyUrl: 'ntfyUrl', ntfyToken: 'ntfyToken', discordUrl: 'discordUrl' };
 
 // Enregistre ; si le serveur demande une confirmation (alertes réduites), ouvre la fenêtre d'identité puis recommence.
 async function saveNotify(patch) {
@@ -128,6 +128,45 @@ function emailForm(data) {
   };
 }
 
+/* ---------- ntfy ---------- */
+function ntfyForm(data) {
+  const nf = data.ntfy || { url: '', hasToken: false };
+  const ntfyUrl = el('input', { value: nf.url || '', placeholder: 'https://ntfy.sh/mon-topic', spellcheck: false, autocapitalize: 'none', autocomplete: 'off' });
+  const ntfyToken = el('input', { type: 'password', placeholder: nf.hasToken ? 'Jeton enregistré · laissez vide pour le garder' : 'Jeton Bearer (facultatif)', autocomplete: 'off', spellcheck: false });
+  const t = testArea({ ntfyUrl, ntfyToken });
+  const values = () => ({ url: ntfyUrl.value.trim(), ...(ntfyToken.value.trim() && { token: ntfyToken.value.trim() }) });
+  const testBtn = button('bell', 'Envoyer un essai', () => runTest(testBtn, t, () => ({ channel: 'ntfy', ntfy: values() }),
+    'Envoi d’un message d’essai ntfy…', () => 'Message ntfy envoyé !'));
+  return {
+    node: el('div', { className: 'nt-form' },
+      el('div', { className: 'grid2 nt-grid' }, fieldEl('Adresse du topic ntfy (HTTPS)', ntfyUrl), fieldEl('Jeton Bearer (optionnel)', ntfyToken)),
+      el('div', { className: 'row-end nt-test' }, testBtn), t.result, t.err),
+    values,
+    filled: () => !!ntfyUrl.value.trim(),
+    focus: () => ntfyUrl.focus(),
+    fail: t.fail, clear: t.clear,
+  };
+}
+
+/* ---------- Discord ---------- */
+function discordForm(data) {
+  const dc = data.discord || { url: '' };
+  const discordUrl = el('input', { value: dc.url || '', placeholder: 'https://discord.com/api/webhooks/…', spellcheck: false, autocapitalize: 'none', autocomplete: 'off' });
+  const t = testArea({ discordUrl });
+  const values = () => ({ url: discordUrl.value.trim() });
+  const testBtn = button('bell', 'Envoyer un essai', () => runTest(testBtn, t, () => ({ channel: 'discord', discord: values() }),
+    'Envoi d’un message d’essai Discord…', () => 'Message Discord envoyé !'));
+  return {
+    node: el('div', { className: 'nt-form' },
+      fieldEl('URL du Webhook Discord (HTTPS)', discordUrl),
+      el('div', { className: 'row-end nt-test' }, testBtn), t.result, t.err),
+    values,
+    filled: () => !!discordUrl.value.trim(),
+    focus: () => discordUrl.focus(),
+    fail: t.fail, clear: t.clear,
+  };
+}
+
 /* ---------- Évènements ---------- */
 function eventsBox(data) {
   const checks = NOTIFY_EVENTS.map(([k, t, d]) => { const c = checkRow(t, d, data.events[k] !== false); c.input.dataset.k = k; return c; });
@@ -164,7 +203,13 @@ function renderNotify(body) {
     channel({ title: 'Gotify', label: 'Gotify', on: d.enabled && d.hasToken, form: gotifyForm(d),
       todo: d.enabled && d.url && !d.hasToken && 'Jeton de l’application à ressaisir (il n’était pas dans la sauvegarde restaurée) : en attendant, aucune notification ne part.',
       text: 'Une notification sur votre téléphone, via votre serveur Gotify et son application Android.',
-      patch: (v, on) => ({ ...v, enabled: on }) }));
+      patch: (v, on) => ({ ...v, enabled: on }) }),
+    channel({ title: 'ntfy', label: 'ntfy', on: !!(d.ntfy?.enabled && d.ntfy?.url), form: ntfyForm(d),
+      text: 'Notifications push légères via ntfy.sh ou votre propre serveur ntfy en HTTPS.',
+      patch: (v, on) => ({ ntfy: { ...v, enabled: on } }) }),
+    channel({ title: 'Discord', label: 'Discord', on: !!(d.discord?.enabled && d.discord?.url), form: discordForm(d),
+      text: 'Alerte directement dans un salon Discord via un Webhook HTTPS.',
+      patch: (v, on) => ({ discord: { ...v, enabled: on } }) }));
 
   // Évènements, communs aux deux canaux
   const ev = eventsBox(d);
