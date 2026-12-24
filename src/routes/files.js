@@ -2,6 +2,7 @@
 // Explorateur de fichiers (SFTP) : liste, envoi, téléchargement, archives, dossiers, renommage, suppression.
 const posix = require('path').posix;
 const { pipeline } = require('stream/promises');
+const { Transform } = require('stream');
 const { validPath, validName } = require('../util');
 const { audit, findHost } = require('../store');
 const sftp = require('../sftp');
@@ -100,8 +101,24 @@ module.exports = router => {
     let opened = false;
     const ws = conn.createWriteStream(target, { flags: overwrite ? 'w' : 'wx' });
     ws.once('open', () => { opened = true; });
-    try { await pipeline(req, ws); }
+    const idleMs = Math.max(100, Number(process.env.UPLOAD_IDLE_TIMEOUT) || 60e3);
+    let idle;
+    const resetIdle = () => {
+      clearTimeout(idle);
+      idle = setTimeout(() => {
+        const err = new Error('Délai d’inactivité dépassé');
+        req.destroy(err);
+        ws.destroy(err);
+      }, idleMs);
+    };
+    resetIdle();
+    const watch = new Transform({
+      transform(chunk, _enc, cb) { resetIdle(); cb(null, chunk); },
+    });
+    ws.on('drain', resetIdle);
+    try { await pipeline(req, watch, ws); }
     catch (e) { if (opened) conn.unlink(target, () => {}); throw e; }   // pas de fichier tronqué, sans jamais effacer un existant
+    finally { clearTimeout(idle); ws.off('drain', resetIdle); }
     audit(req, 'sftp : fichier envoyé', where(target));
     send(201);
   }), { ...opts, raw: true });

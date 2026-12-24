@@ -53,15 +53,26 @@ function execError(errOut, code) {
   return new Error(last ? last.slice(0, 300) : `La commande a échoué (code ${code})`);
 }
 // Lance une commande et attend sa fin ; rejette avec un message lisible si elle échoue.
-function exec(ssh, cmd) {
-  return new Promise((resolve, reject) => ssh.exec(cmd, (err, stream) => {
-    if (err) return reject(err);
-    let errOut = '', exit;
-    stream.resume();
-    stream.stderr.on('data', d => { errOut = (errOut + d).slice(-8000); });
-    stream.on('exit', code => { exit = code; });
-    stream.on('close', code => { code ??= exit; code === 0 ? resolve() : reject(execError(errOut, code)); });
-  }));
+function exec(ssh, cmd, timeoutMs = Number(process.env.ARCHIVE_EXEC_TIMEOUT) || 300e3) {
+  return new Promise((resolve, reject) => {
+    let errOut = '', exit, done = false, stream;
+    const finish = fn => { if (done) return; done = true; clearTimeout(timer); fn(); };
+    const timer = setTimeout(() => finish(() => {
+      try { stream?.close?.(); } catch {}
+      try { stream?.destroy?.(); } catch {}
+      reject(new Error('Délai d’exécution dépassé'));
+    }), timeoutMs);
+    ssh.exec(cmd, (err, s) => {
+      if (err) return finish(() => reject(err));
+      if (done) { try { s.close(); } catch {} return; }
+      stream = s;
+      stream.resume();
+      stream.stderr.on('data', d => { errOut = (errOut + d).slice(-8000); });
+      stream.on('exit', code => { exit = code; });
+      stream.on('error', e => finish(() => reject(e)));
+      stream.on('close', code => { code ??= exit; finish(() => code === 0 ? resolve() : reject(execError(errOut, code))); });
+    });
+  });
 }
 // Lance une commande et renvoie son flux de sortie (archive produite à la volée).
 const execStream = (ssh, cmd) => new Promise((ok, ko) => ssh.exec(cmd, (e, s) => e ? ko(e) : ok(s)));

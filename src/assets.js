@@ -90,11 +90,12 @@ function serveAsset(req, res, url) {
   const headers = { 'Content-Type': a.type, 'Cache-Control': a.cache, ETag: a.etag, Vary: 'Accept-Encoding' };
   if (String(req.headers['if-none-match'] || '').split(/\s*,\s*/).includes(a.etag)) { res.writeHead(304, headers); res.end(); return true; }
   a.ready.then(() => {
+    if (res.destroyed || res.writableEnded) return;
     const accept = String(req.headers['accept-encoding'] || '');
     const [body, enc] = a.br && /\bbr\b/.test(accept) ? [a.br, 'br'] : a.gzip && /\bgzip\b/.test(accept) ? [a.gzip, 'gzip'] : [a.raw, null];
     res.writeHead(200, { ...headers, 'Content-Length': body.length, ...(enc && { 'Content-Encoding': enc }) });
     res.end(req.method === 'HEAD' ? undefined : body);
-  });
+  }).catch(() => res.destroy());
   return true;
 }
 

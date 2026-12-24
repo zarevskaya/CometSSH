@@ -6,11 +6,13 @@
 Un conteneur Docker léger, auto-hébergé, sans rien à installer sur vos serveurs.</p>
 
 <p align="center">
-  <a href="https://github.com/zarevskaya/CometSSH/releases"><img src="https://img.shields.io/badge/version-0.8.9-blue" alt="Version 0.8.9"></a>
+  <a href="https://github.com/zarevskaya/CometSSH/releases"><img src="https://img.shields.io/badge/version-0.9.8-blue" alt="Version 0.9.8"></a>
   <img src="https://img.shields.io/badge/Docker-Compose-2496ED" alt="Docker Compose">
   <img src="https://img.shields.io/badge/Node.js-%E2%89%A522-339933" alt="Node.js >= 22">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-lightgrey" alt="Licence MIT"></a>
 </p>
+
+Conçue pour un usage personnel ou homelab (**un seul compte administrateur**), **CometSSH** vous permet de piloter vos serveurs Linux et leurs fichiers depuis un ordinateur ou un smartphone, sans ouvrir de ports supplémentaires sur vos machines distantes.
 
 ---
 
@@ -25,40 +27,55 @@ Un conteneur Docker léger, auto-hébergé, sans rien à installer sur vos serve
 
 ---
 
-## Installation
+## Fonctionnalités
 
-Prérequis : **Docker** et **Docker Compose** (image multi-arch `linux/amd64` & `linux/arm64` publiée sur GHCR).
+- **Terminaux & connexions SSH** — Un onglet par serveur, vue côte à côte pour comparer deux machines, reprise automatique de votre session après un rechargement de page ou une courte coupure réseau (2 min), recherche dans l'historique (`Ctrl+Maj+F`) et commandes rapides enregistrées multi-serveurs.
+- **Clé SSH dédiée en un clic** — CometSSH génère sa propre clé de connexion (ou utilise votre mot de passe / clé existante), sans configuration manuelle compliquée.
+- **Explorateur de fichiers (SFTP) & éditeur** — Parcourez vos dossiers, triez et recherchez (`Ctrl+F`) dans un répertoire ou sur tout le serveur, compressez/extrayez des archives `.zip` et `.tar.gz`, et modifiez vos fichiers de configuration avec coloration syntaxique (YAML, Nginx, JSON, shell…).
+- **Tableau de bord & surveillance** — Suivi en direct de la santé de vos serveurs Linux (CPU, RAM, disque, swap, temps d'activité) et analyse des journaux de sécurité en lecture seule (tentatives d'intrusion, balayages, état `fail2ban`, mises à jour système en attente).
+- **Alertes** — Notifications **e-mail (SMTP)** ou **Gotify** dès qu'un serveur devient injoignable, qu'une alerte de sécurité apparaît, qu'un disque dépasse 90 %, qu'une mise à jour attend ou qu'une sauvegarde échoue.
+- **Sauvegardes portables** — Export et import en un clic d'une sauvegarde chiffrée par mot de passe (manuelle ou automatique dans `data/sauvegardes/`), pour restaurer facilement vos serveurs sur une nouvelle machine.
+- **Personnalisation & mobile** — Groupes, icônes, 8 couleurs d'accent, 4 ambiances (dont Noir OLED), fond d'écran, transparence, et interface tactile installable comme application sur smartphone (**PWA**).
 
-```bash
-mkdir -p cometssh && cd cometssh
-curl -fsSLO https://raw.githubusercontent.com/zarevskaya/CometSSH/main/docker-compose.yml
-curl -fsSLO https://raw.githubusercontent.com/zarevskaya/CometSSH/main/.env.example
-cp .env.example .env && chmod 600 .env
-sed -i "s/^MASTER_KEY=$/MASTER_KEY=$(openssl rand -hex 32)/" .env
-docker compose up -d
-docker compose logs cometssh    # affiche le code d'installation
-```
-
-> Vous préférez construire l'image localement ? `git clone https://github.com/zarevskaya/CometSSH.git && cd CometSSH`, décommentez `build: .` dans `docker-compose.yml`, puis `docker compose up -d --build`. (Archives aussi disponibles sur [Releases](https://github.com/zarevskaya/CometSSH/releases).)
-
-Ouvrez `http://IP-du-NAS:3077` et suivez l'assistant de première installation (compte admin, 2FA facultative, serveurs ou restauration de sauvegarde, thème).
-
-> **Important :** gardez précieusement `MASTER_KEY` (sans elle, les identifiants enregistrés sont illisibles). Pour un usage réel, utilisez un domaine en **HTTPS** (`DOMAIN`) derrière un reverse proxy, ou un **VPN**.
+*Non inclus : multi-utilisateur, tunnels réseau, enregistrement vidéo des sessions.*
 
 ---
 
-## Fonctionnalités
+## Sécurité intégrée
 
-- **Terminaux & connexions SSH** — Onglets par serveur, vue côte à côte, reprise de session après rechargement (F5) ou courte coupure (2 min), recherche dans l'historique (`Ctrl+Maj+F`), commandes enregistrées multi-serveurs.
-- **Clé CometSSH intégrée** — Génération ed25519 dédiée (ou mot de passe / clé SSH existante), avec vérification stricte de l'empreinte de chaque serveur.
-- **Explorateur SFTP & éditeur** — Navigation, tri, recherche (`Ctrl+F`) sur le dossier ou tout le serveur, compression/extraction `.zip`/`.tar.gz`, éditeur de texte avec coloration syntaxique (YAML, Nginx, JSON, shell…).
-- **Tableau de bord** — Santé Linux en direct (CPU, RAM, disque, swap, uptime) et analyse des journaux de sécurité en lecture seule (force brute, balayages, `fail2ban`, mises à jour en attente).
-- **Alertes** — Notifications **e-mail (SMTP)** et **Gotify (HTTPS)** : serveur injoignable, alerte de sécurité, disque ≥ 90 %, mises à jour en attente, échec de sauvegarde.
-- **Sécurité renforcée** — Chiffrement AES-256-GCM lié à chaque serveur, 2FA (TOTP + codes de secours), blocage anti-bruteforce, limitation `SSH_ALLOW`, conteneur en lecture seule et sans privilèges.
-- **Sauvegardes portables** — Export/import JSON chiffré par phrase de passe (manuel ou automatique dans `data/sauvegardes/`), indépendant de `MASTER_KEY`.
-- **Personnalisation & mobile** — Groupes, icônes, 8 accents, 4 ambiances (dont Noir OLED), fond d'écran, transparence, interface tactile et installable en **PWA**.
+Parce que CometSSH centralise l'accès à vos serveurs, chaque couche est pensée pour protéger vos identifiants et limiter les risques, sans réglage complexe :
 
-*Non inclus : multi-utilisateur, tunnels, enregistrement des sessions.*
+- **Coffre-fort chiffré** — Vos mots de passe et clés SSH sont chiffrés sur disque grâce à votre clé maître (`MASTER_KEY`). Même si quelqu'un copie le dossier `data/`, vos identifiants restent illisibles.
+- **Protection du compte** — Au premier lancement, un code d'installation unique s'affiche dans les journaux Docker pour éviter qu'un inconnu ne s'approprie l'instance. Vous pouvez activer la **double authentification (2FA)** (application d'authentification + codes de secours), et les tentatives de connexion répétées sont automatiquement bloquées.
+- **Vérification des serveurs** — CometSSH mémorise l'empreinte de chaque serveur lors de la première connexion et vous avertit si elle change (protection contre l'usurpation). Avec `SSH_ALLOW`, vous pouvez aussi restreindre les machines joignables à votre réseau local ou à une liste précise.
+- **Conteneur cloisonné** — L'application fonctionne dans un conteneur en lecture seule (seul le dossier `data/` est modifiable) et sans privilèges système : même en cas de faille, le conteneur ne peut pas modifier le système hôte.
+- **Accès HTTPS strict** — Dès que vous renseignez `DOMAIN`, CometSSH impose le chiffrement HTTPS, protège les cookies de session contre le vol et refuse les accès provenant d'un autre nom de domaine.
+
+---
+
+## Installation
+
+Prérequis : **Docker** et **Docker Compose** (image multi-architecture `linux/amd64` & `linux/arm64` publiée sur GHCR).
+
+1. Créez un dossier, téléchargez la configuration et générez votre clé de chiffrement :
+   ```bash
+   mkdir -p cometssh && cd cometssh
+   curl -fsSLO https://raw.githubusercontent.com/zarevskaya/CometSSH/main/docker-compose.yml
+   curl -fsSLO https://raw.githubusercontent.com/zarevskaya/CometSSH/main/.env.example
+   cp .env.example .env && chmod 600 .env
+   sed -i "s/^MASTER_KEY=$/MASTER_KEY=$(openssl rand -hex 32)/" .env
+   ```
+2. Téléchargez l'image et démarrez CometSSH :
+   ```bash
+   docker compose pull && docker compose up -d
+   docker compose logs cometssh    # affiche le code d'installation
+   ```
+
+> Vous préférez construire l'image localement ? `git clone https://github.com/zarevskaya/CometSSH.git && cd CometSSH`, décommentez `build: .` dans `docker-compose.yml`, puis `docker compose up -d --build`. (Des archives sont aussi disponibles dans [Releases](https://github.com/zarevskaya/CometSSH/releases).)
+
+3. Ouvrez `http://IP-du-serveur:3077` dans votre navigateur et suivez l'assistant de première installation (code d'installation, compte administrateur, 2FA facultative, serveurs ou restauration de sauvegarde, thème).
+
+> **Important :** conservez précieusement votre `MASTER_KEY` (sans elle, les identifiants enregistrés sont illisibles). Pour un usage réel, utilisez un domaine en **HTTPS** (`DOMAIN`) derrière un reverse proxy, ou passez par un **VPN**.
 
 ---
 
@@ -79,19 +96,19 @@ Vos réglages (`.env`), votre compte et vos serveurs (`data/`) sont conservés. 
 
 ## Variables d'environnement
 
-Tout se règle dans `.env` (modèle : [`.env.example`](.env.example)) — et, une fois CometSSH installé, vous pouvez aussi ajuster ces réglages via **Paramètres › Sécurité › Préparer le fichier .env…** :
+Tout se règle dans `.env` (modèle : [`.env.example`](.env.example)). Une fois CometSSH installé, un assistant intégré dans **Paramètres › Sécurité › Préparer le fichier .env…** vous aide aussi à générer ces réglages proprement :
 
 | Variable | Défaut | Rôle |
 |---|---|---|
-| `MASTER_KEY` | *(obligatoire)* | Clé hexadécimale 32 octets (`openssl rand -hex 32`) chiffrant les identifiants |
-| `PUID` / `PGID` | `1000` / `1000` | Propriétaire du dossier `data/` sur l'hôte |
+| `MASTER_KEY` | *(obligatoire)* | Clé secrète (32 caractères minimum, générée via `openssl rand -hex 32`) qui chiffre vos identifiants |
+| `PUID` / `PGID` | `1000` / `1000` | Identifiants utilisateur/groupe propriétaires du dossier `data/` sur l'hôte |
 | `PORT` | `3077` | Port d'écoute exposé sur l'hôte |
-| `BIND` | `0.0.0.0` | Adresse d'écoute (`127.0.0.1` derrière un reverse proxy local) |
-| `DOMAIN` | *(vide)* | Domaine servi en HTTPS via reverse proxy (active `Secure` + `__Host-` + HSTS) |
-| `TRUST_PROXY` | *(vide)* | IP du reverse proxy s'il est sur une autre machine |
-| `SSH_ALLOW` | *(vide)* | Liste d'IP/CIDR/domaines autorisés en SSH (ex. `192.168.1.0/24, vps.exemple.net`) |
-| `CONTAINER_NAME` | `cometssh` | Nom du conteneur (utile si plusieurs instances sur la même machine) |
-| `APP_PASSWORD` | *(vide)* | Ancien mode mot de passe seul (sans compte administrateur) |
+| `BIND` | `0.0.0.0` | Adresse d'écoute (`127.0.0.1` pour n'autoriser l'accès que via un reverse proxy local) |
+| `DOMAIN` | *(vide)* | Domaine servi en HTTPS via reverse proxy (active la protection HTTPS complète de la session) |
+| `TRUST_PROXY` | *(vide)* | IP ou plage du reverse proxy s'il est sur une autre machine (pour identifier correctement les visiteurs) |
+| `SSH_ALLOW` | *(vide)* | Liste d'IP, plages ou domaines autorisés en SSH (ex. `192.168.1.0/24, vps.exemple.net`) |
+| `CONTAINER_NAME` | `cometssh` | Nom du conteneur (utile si vous lancez plusieurs instances sur la même machine) |
+| `APP_PASSWORD` | *(vide)* | Ancien mode par mot de passe unique (sans compte administrateur) |
 
 ## Accès réseau
 
@@ -102,23 +119,23 @@ Tout se règle dans `.env` (modèle : [`.env.example`](.env.example)) — et, un
 | Accès distant | — | VPN (WireGuard, Tailscale) ou reverse proxy HTTPS |
 
 - **Ne redirigez jamais** le port `3077` de votre box directement vers Internet.
-- Côté reverse proxy, pointez vers `http://127.0.0.1:3077` (ou `http://cometssh:3000` sur un réseau Docker commun) avec les **WebSockets** activés. Proxy sur une autre machine : `TRUST_PROXY=<IP>`.
+- Côté reverse proxy, pointez vers `http://127.0.0.1:3077` (ou `http://cometssh:3000` sur un réseau Docker commun) en activant les **WebSockets**. Si le proxy est sur une autre machine, ajoutez `TRUST_PROXY=<IP>`.
 
 ---
 
 ## Application (PWA)
 
-Accessible en **HTTPS**, CometSSH s'installe sur l'écran d'accueil (Chrome/Edge : menu › *Installer l'application* ; iOS : Safari › *Partager* › *Sur l'écran d'accueil*). Aucune donnée serveur n'est stockée sur l'appareil.
+En **HTTPS**, CometSSH peut s'installer comme une application sur votre ordinateur ou smartphone (Chrome/Edge : menu › *Installer l'application* ; iOS : Safari › *Partager* › *Sur l'écran d'accueil*). Aucune donnée serveur n'est stockée sur l'appareil.
 
 ---
 
 <details>
 <summary><strong>Dépannage rapide & astuces</strong></summary>
 
-- **Mot de passe oublié / 2FA perdue** : arrêtez le conteneur, supprimez la clé `admin` de `data/db.json` (les serveurs sont conservés), puis redémarrez pour relancer l'assistant.
+- **Mot de passe oublié / 2FA perdue** : arrêtez le conteneur, supprimez la clé `admin` de `data/db.json` (vos serveurs sont conservés), puis redémarrez pour relancer l'assistant.
 - **Débloquer un compte verrouillé** : `docker exec cometssh touch data/debloquer` (ou via *Paramètres › Sécurité › Débloquer le compte*).
-- **Droits sur `data/`** : définissez `PUID` et `PGID` (valeurs de `id`) dans `.env` ; le conteneur applique les droits au démarrage.
-- **Ancien nom (Bastion)** : si vous venez de Bastion, arrêtez d'abord l'ancien conteneur (`docker compose -p bastion down --remove-orphans`), puis lancez `docker compose up -d --build`. Les données et sauvegardes restent compatibles.
+- **Droits sur `data/`** : définissez `PUID` et `PGID` (valeurs retournées par la commande `id`) dans `.env` ; le conteneur applique les droits au démarrage.
+- **Ancien nom (Bastion)** : si vous venez de Bastion, arrêtez d'abord l'ancien conteneur (`docker compose -p bastion down --remove-orphans`), puis lancez `docker compose up -d --build`. Vos données et sauvegardes restent compatibles.
 
 </details>
 

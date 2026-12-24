@@ -122,8 +122,10 @@ function shutdown(signal) {
 process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('SIGINT', () => shutdown('SIGINT'));
 
-server.listen(3000, () => {
-  console.log('CometSSH sur le port 3000');
+const listenPort = process.env.LISTEN_PORT !== undefined && process.env.LISTEN_PORT !== '' ? Number(process.env.LISTEN_PORT) : 3000;
+server.listen(listenPort, () => {
+  const port = server.address().port;
+  console.log(`CometSSH sur le port ${port}`);
   if (config.WEAK_KEY) console.log('  ATTENTION : MASTER_KEY trop simple (peu de caractères différents). Elle protège tous les identifiants enregistrés.\n'
     + '  Ne la changez pas sur place : identifiants, double authentification et clé CometSSH deviendraient illisibles.\n'
     + '  Pour en changer : exportez une sauvegarde avec identifiants, repartez d’une installation neuve (dossier data/ vide)\n'

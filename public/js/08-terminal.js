@@ -119,9 +119,9 @@ function open(h, cwd = '', { shell = null, label = null } = {}) {
       'Coller le mot de passe ', el('kbd', { textContent: 'Entrée' })),
     iconBtn('x', 'Ignorer', () => { pwBar.hidden = true; pwDismissed = true; term.focus(); }, 'sm'));
   box.append(pwBar);
-  const checkPwPrompt = bytes => {
+  const checkPwPrompt = buf => {
     if (!pwKind() || Date.now() < skipReplayUntil) return;
-    const chunk = decoder.decode(bytes, { stream: true }).replace(ANSI_RE, '').replace(/\r/g, '\n');
+    const chunk = decoder.decode(buf, { stream: true }).replace(ANSI_RE, '').replace(/\r/g, '\n');
     if (!chunk) return;
     if (chunk.includes('\n')) pwDismissed = false;
     tail = (tail + chunk).slice(-256);
@@ -151,10 +151,10 @@ function open(h, cwd = '', { shell = null, label = null } = {}) {
     ws.binaryType = 'arraybuffer';
     ws.onmessage = e => {
       if (typeof e.data !== 'string') {
-        const bytes = new Uint8Array(e.data);
-        t.received += bytes.byteLength;
-        checkPwPrompt(bytes);
-        return term.write(bytes);
+        const buf = new Uint8Array(e.data);
+        t.received += buf.byteLength;
+        checkPwPrompt(buf);
+        return term.write(buf);
       }
       let m; try { m = JSON.parse(e.data); } catch { return; }
       if (m.t === 'pw-err') { pwDismissed = false; toast(m.msg || 'Aucun mot de passe enregistré pour ce serveur', 'error'); return; }
