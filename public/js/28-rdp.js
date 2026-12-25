@@ -120,6 +120,8 @@ function openRdp(host) {
       try {
         ui.setEnableClipboard?.(true);
         ui.setEnableAutoClipboard?.(true);
+        ui.setScale?.(1); // ScreenScale.Fit
+        ui.setVisibility?.(true);
         ui.onWarningCallback?.(msg => console.warn('[IronRDP]', msg));
         const cfg = ui.configBuilder()
           .withDestination(sess.destination)
@@ -138,6 +140,7 @@ function openRdp(host) {
         await ui.connect(cfg);
         if (dead || wc !== elem) return;
         ready = true;
+        ui.setScale?.(1);
         ui.setVisibility?.(true);
         setStatus('on', host.name, '');
       } catch (err) {
