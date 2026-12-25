@@ -129,6 +129,11 @@ function openRdp(host) {
           .withPassword(sess.password || '')
           .withServerDomain(sess.domain || '')
           .withDesktopSize({ width, height })
+          .withExtension(mods.rdpMod.credentialsCallback(() => ({
+            username: sess.username || '',
+            password: sess.password || '',
+            domain: sess.domain || '',
+          })))
           .build();
         await ui.connect(cfg);
         if (dead || wc !== elem) return;
