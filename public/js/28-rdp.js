@@ -103,10 +103,14 @@ function openRdp(host) {
 
   function pointerCoords(e) {
     const r = canvas.getBoundingClientRect();
+    const cw = canvas.width || 1, ch = canvas.height || 1;
     if (!r.width || !r.height) return [0, 0];
+    // Calcul exact de la zone affichée (object-fit: contain) pour des clics au pixel près.
+    const scale = Math.min(r.width / cw, r.height / ch);
+    const ox = (r.width - cw * scale) / 2, oy = (r.height - ch * scale) / 2;
     return [
-      Math.max(0, Math.min(canvas.width, Math.round((e.clientX - r.left) * canvas.width / r.width))),
-      Math.max(0, Math.min(canvas.height, Math.round((e.clientY - r.top) * canvas.height / r.height))),
+      Math.max(0, Math.min(cw, Math.round((e.clientX - r.left - ox) / scale))),
+      Math.max(0, Math.min(ch, Math.round((e.clientY - r.top - oy) / scale))),
     ];
   }
   const mapBtn = b => b === 0 ? 0 : b === 1 ? 1 : b === 2 ? 2 : b;
@@ -174,6 +178,11 @@ function openRdp(host) {
     if (r.width < 120 || r.height < 120) return;
     try { session.resize(Math.round(r.width), Math.round(r.height)); } catch {}
   }
+  const onFsChange = () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(resizeRemote, 120);
+  };
+  document.addEventListener('fullscreenchange', onFsChange);
 
   async function connect() {
     if (dead) return;
@@ -255,6 +264,7 @@ function openRdp(host) {
     onResize() { clearTimeout(resizeTimer); resizeTimer = setTimeout(resizeRemote, 250); },
     dispose() {
       dead = true;
+      document.removeEventListener('fullscreenchange', onFsChange);
       clearTimeout(resizeTimer);
       cancelAnimationFrame(moveRaf);
       teardown();
