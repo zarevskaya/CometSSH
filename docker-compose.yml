@@ -53,7 +53,7 @@ services:
   # Passerelle IronRDP optionnelle (Devolutions Gateway) : 0 ressource quand le profil « rdp » n'est pas lancé.
   rdp-gateway:
     profiles: ["rdp"]
-    image: devolutions/devolutions-gateway:latest
+    image: devolutions/devolutions-gateway:2027.1.0
     container_name: ${CONTAINER_NAME:-cometssh}-rdp
     restart: unless-stopped
     environment:
@@ -65,7 +65,14 @@ services:
       TCP_ENABLED: "false"
     security_opt:
       - no-new-privileges:true
+    pids_limit: 128
     mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:7171/jet/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "3" }

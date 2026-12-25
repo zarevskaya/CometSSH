@@ -224,8 +224,9 @@ function openRdp(host) {
         .renderCanvas(canvas)
         .setCursorStyleCallback((kind, data, hx, hy) => {
           if (kind === 'none') canvas.style.cursor = 'none';
-          else if (kind === 'url' && data) canvas.style.cursor = `url("${data}") ${hx || 0} ${hy || 0}, auto`;
-          else canvas.style.cursor = 'default';
+          else if (kind === 'url' && typeof data === 'string' && /^data:image\//.test(data) && !data.includes('"')) {
+            canvas.style.cursor = `url("${data}") ${hx || 0} ${hy || 0}, auto`;
+          } else canvas.style.cursor = 'default';
         })
         .setCursorStyleCallbackContext(null)
         .canvasResizedCallback(() => {})
@@ -242,7 +243,8 @@ function openRdp(host) {
       ready = true;
       setStatus('on', host.name, '');
       canvas.focus();
-      setTimeout(resizeRemote, 300);
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(resizeRemote, 300);
 
       session.run().then(info => {
         if (dead) return;

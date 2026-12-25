@@ -7,6 +7,7 @@ const { confirmed } = require('../confirm');
 const { OPEN_MODES } = require('./settings');
 const { cleanLook, cleanGroups, groupName, sameGroup, canonicalGroup } = require('../look');
 const { str } = require('../util');
+const { resolveTarget } = require('../net');
 
 function rdpHostFields(b) {
   const name = str(b.name, 100), address = str(b.address, 255), group = str(b.group ?? '', 100);
@@ -196,7 +197,10 @@ module.exports = router => {
     if (!config.RDP_GATEWAY_URL) return send(503, { error: 'Passerelle IronRDP non configurée' });
     const host = findHost(id);
     if (!host || host.kind !== 'rdp') return send(404, { error: 'Bureau RDP introuvable' });
-    const destination = `${host.address}:${host.port || 3389}`;
+    let ip;
+    try { ip = await resolveTarget(host.address); }
+    catch (e) { return send(403, { error: e.message || 'Adresse du serveur refusée' }); }
+    const destination = `${ip}:${host.port || 3389}`;
     const base = config.RDP_GATEWAY_URL;
     const auth = config.RDP_GATEWAY_USER
       ? 'Basic ' + Buffer.from(`${config.RDP_GATEWAY_USER}:${config.RDP_GATEWAY_PASS}`).toString('base64')
@@ -204,6 +208,7 @@ module.exports = router => {
     try {
       const appRes = await fetch(`${base}/jet/webapp/app-token`, {
         method: 'POST',
+        signal: AbortSignal.timeout(10000),
         headers: { 'content-type': 'application/json', ...(auth && { authorization: auth }) },
         body: JSON.stringify({ content_type: 'WEBAPP', subject: config.RDP_GATEWAY_USER || 'cometssh', lifetime: 120 }),
       });
@@ -211,6 +216,7 @@ module.exports = router => {
       const appToken = (await appRes.text()).trim();
       const sessRes = await fetch(`${base}/jet/webapp/session-token`, {
         method: 'POST',
+        signal: AbortSignal.timeout(10000),
         headers: { 'content-type': 'application/json', authorization: `Bearer ${appToken}` },
         body: JSON.stringify({
           content_type: 'ASSOCIATION',

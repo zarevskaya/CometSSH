@@ -68,9 +68,8 @@ const server = http.createServer(async (req, res) => {
     }
     if (isHttps(req)) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
 
-    // 2. Fichiers de l'interface (et proxy optionnel vers la passerelle IronRDP /jet/*).
+    // 2. Fichiers de l'interface.
     if (serveAsset(req, res, path)) return;
-    if (rdpgw.proxyHttp(req, res)) return;
 
     // 3. Toute requête qui modifie quelque chose doit venir de la page elle-même (protection CSRF en plus de SameSite).
     if (!['GET', 'HEAD'].includes(req.method) && !sameOrigin(req)) return send(403, { error: 'Origine refusée' });
