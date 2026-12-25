@@ -6,6 +6,16 @@ const { FP, NO_FP, hostFields, hasCredential, mergeSecret, testConnection, sameT
 const { confirmed } = require('../confirm');
 const { OPEN_MODES } = require('./settings');
 const { cleanLook, cleanGroups, groupName, sameGroup, canonicalGroup } = require('../look');
+const { str } = require('../util');
+
+function rdpHostFields(b) {
+  const name = str(b.name, 100), address = str(b.address, 255), group = str(b.group ?? '', 100);
+  const username = str(b.username ?? '', 128), domain = str(b.domain ?? '', 128);
+  const port = b.port == null || b.port === '' ? 3389 : Number(b.port);
+  if (!name || !address || group === null || username === null || domain === null) return null;
+  if (!/^[\w.:%\-\[\]]+$/.test(address) || !Number.isInteger(port) || port < 1 || port > 65535) return null;
+  return { name, address, port, username, domain, group, kind: 'rdp' };
+}
 
 const { probeAllowed, TOO_MANY_PROBES } = require('../sessions');
 const BAD_FIELDS = { error: 'Champs invalides : nom, adresse, utilisateur et port (1-65535) requis' };
@@ -44,6 +54,16 @@ module.exports = router => {
   });
 
   router.post('/api/hosts', ({ req, send, body, sid }) => {
+    if (body.kind === 'rdp') {
+      const fields = rdpHostFields(body);
+      if (!fields) return send(400, { error: 'Champs invalides : nom, adresse et port RDP (1-65535) requis' });
+      fields.group = canonicalGroup(fields.group, db.settings.groups);
+      const id = crypto.randomUUID();
+      const created = { id, ...fields, secret: sealHost(id, {}) };
+      db.hosts.push(created); save();
+      audit(req, 'bureau RDP ajouté', fields.name);
+      return send(201, publicHost(created));
+    }
     const fields = hostFields(body);
     if (!fields) return send(400, BAD_FIELDS);
     fields.group = canonicalGroup(fields.group, db.settings.groups);
@@ -60,6 +80,16 @@ module.exports = router => {
   router.put(ONE, ({ req, send, body, sid, params: [id] }) => {
     const host = findHost(id);
     if (!host) return send(404);
+    if (host.kind === 'rdp' || body.kind === 'rdp') {
+      const fields = rdpHostFields(body);
+      if (!fields) return send(400, { error: 'Champs invalides : nom, adresse et port RDP (1-65535) requis' });
+      fields.group = canonicalGroup(fields.group, db.settings.groups);
+      hostChanged(host.id);
+      Object.assign(host, fields);
+      delete host.fp;
+      save(); audit(req, 'bureau RDP modifié', host.name);
+      return send(200, publicHost(host));
+    }
     const fields = hostFields(body), fp = fields && fpOf(sid, fields, body);
     if (!fields) return send(400, BAD_FIELDS);
     fields.group = canonicalGroup(fields.group, db.settings.groups);

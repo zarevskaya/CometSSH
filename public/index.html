@@ -382,6 +382,30 @@
   </div>
 </form></dialog>
 
+<dialog id="rdpDialog"><form id="rdpForm" class="dform" autocomplete="off">
+  <div class="dhead"><h2 id="rdpTitle">Nouveau bureau RDP</h2><button type="button" class="ib" data-close aria-label="Fermer"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="dbody">
+    <div class="row2">
+      <label>Nom<input name="name" required placeholder="PC Bureau" autocomplete="off"></label>
+      <label>Groupe<input name="group" list="groupList" placeholder="Windows, Lab…" autocomplete="off"></label>
+    </div>
+    <div class="row2">
+      <label>Adresse / IP<input name="address" required placeholder="192.168.1.50" autocomplete="off"></label>
+      <label>Port RDP<input name="port" type="number" min="1" max="65535" value="3389"></label>
+    </div>
+    <div class="row2">
+      <label>Utilisateur<input name="username" placeholder="Facultatif (repère à copier)" autocomplete="off"></label>
+      <label>Domaine<input name="domain" placeholder="Facultatif" autocomplete="off"></label>
+    </div>
+    <p class="error" id="rdpError" role="alert"></p>
+  </div>
+  <div class="dfoot">
+    <button type="button" class="btn ghost del" id="rdpDelete" hidden><svg class="i"><use href="#i-trash"/></svg>Supprimer</button>
+    <span class="spacer"></span>
+    <button type="button" class="btn ghost" data-close>Annuler</button><button class="btn primary" id="rdpSave">Enregistrer</button>
+  </div>
+</form></dialog>
+
 <dialog id="envDialog" class="envwiz" aria-labelledby="envTitle"><form class="dform" id="envForm" novalidate autocomplete="off">
   <div class="dhead">
     <div class="ew-top"><h2 id="envTitle">Préparer le fichier .env</h2><span class="ew-count" id="envCount"></span></div>

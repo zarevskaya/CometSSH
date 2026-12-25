@@ -8,9 +8,11 @@ const OPEN_LABELS = { term: 'Terminal', files: 'Fichiers', both: 'Terminal et fi
 let openDefault = 'term';
 let leaveMode = 'keep', reopenTabs = false;       // Paramètres › Connexions : en quittant, à l'ouverture suivante
 const openModeOf = h => h.open || openDefault;
+const isRdpHost = h => h?.kind === 'rdp';
 function openHost(h) {
   const g = groups.get(h.id);
   if (g && groupTabs(g).length) return select(g.last || groupTabs(g)[0]);
+  if (isRdpHost(h)) return openRdp(h);
   const mode = openModeOf(h);
   if (mode === 'files') return openFiles(h);
   open(h);
@@ -21,6 +23,13 @@ function openHost(h) {
   select(term);                                              // le terminal reçoit le clavier
 }
 function hostMenu(h) {
+  if (isRdpHost(h)) return [
+    { icon: 'monitor', label: 'Ouvrir le bureau (IronRDP)', run: () => openRdp(h) },
+    '-',
+    { icon: 'edit', label: 'Modifier', run: () => editRdp(h) },
+    { icon: 'paint', label: 'Apparence…', run: () => { lookTarget = h.id; openSettings('groups'); } },
+    { icon: 'trash', label: 'Supprimer', danger: true, run: () => deleteHost(h) },
+  ];
   return [
     { icon: 'terminal', label: 'Ouvrir un terminal', run: () => open(h) },
     { icon: 'folder', label: 'Parcourir les fichiers', run: () => openFiles(h) },
@@ -102,6 +111,12 @@ function refreshAvatars(h) {
 }
 let lookTarget = null;   // serveur dont l'apparence s'ouvre en arrivant dans Paramètres › Organisation
 function authBadge(h) {
+  if (isRdpHost(h)) {
+    const label = 'Bureau distant IronRDP';
+    const b = el('span', { className: 'au key', title: label }, icon('monitor'));
+    b.setAttribute('aria-label', label); b.setAttribute('role', 'img');
+    return b;
+  }
   const sudo = h.hasSudoPassword ? ' · mot de passe sudo enregistré' : '';
   const [ico, cls, label] = h.hasAppKey ? ['keygen', 'key', 'Connexion par la clé CometSSH' + sudo] : h.hasKey ? ['key', 'key', (h.hasPassword ? 'Connexion par clé SSH (mot de passe aussi enregistré)' : 'Connexion par clé SSH') + sudo]
     : h.hasPassword ? ['password', 'pw', 'Connexion par mot de passe' + sudo] : ['alert', 'none', 'Identifiants à compléter : ouvrez « Modifier »'];
@@ -111,6 +126,7 @@ function authBadge(h) {
 }
 function hostRow(h) {
   const mode = openModeOf(h);
+  const rdpOnly = isRdpHost(h);
   const quick = (ico, short, label, run, def) => {
     const b = iconBtn(ico, `${label} · ${h.name}${def ? ' · aussi au clic sur la ligne' : ''}`, run, 'hq' + (def ? ' def' : ''));
     b.setAttribute('aria-label', `${label} de ${h.name}`);
@@ -120,14 +136,16 @@ function hostRow(h) {
   const av = avatar(h);
   av.append(el('span', { className: 'dot' }));
   const row = el('div', { className: 'host' },
-    el('button', { type: 'button', className: 'open', title: `${h.name} : ${OPEN_LABELS[openModeOf(h)].toLowerCase()}`, onclick: () => openHost(h) },
+    el('button', { type: 'button', className: 'open', title: rdpOnly ? `${h.name} : ouvrir le bureau (IronRDP)` : `${h.name} : ${OPEN_LABELS[openModeOf(h)].toLowerCase()}`, onclick: () => openHost(h) },
       av,
       el('span', { className: 'hl' }, el('span', { className: 'hn', textContent: h.name }),
         el('span', { className: 'hs' }, authBadge(h), el('span', { className: 'ha', textContent: sub(h) })))),
     el('div', { className: 'hacts', role: 'group', 'aria-label': 'Actions pour ' + h.name },
-      quick('terminal', 'SSH', 'Terminal (SSH)', () => open(h), mode !== 'files'),
-      quick('folder', 'SFTP', 'Fichiers (SFTP)', () => openFiles(h), mode !== 'term'),
-      iconBtn('edit', 'Modifier ' + h.name, () => editHost(h), 'hq hedit')));
+      ...(rdpOnly
+        ? [quick('monitor', 'RDP', 'Bureau distant (IronRDP)', () => openRdp(h), true), iconBtn('edit', 'Modifier ' + h.name, () => editRdp(h), 'hq hedit')]
+        : [quick('terminal', 'SSH', 'Terminal (SSH)', () => open(h), mode !== 'files'),
+           quick('folder', 'SFTP', 'Fichiers (SFTP)', () => openFiles(h), mode !== 'term'),
+           iconBtn('edit', 'Modifier ' + h.name, () => editHost(h), 'hq hedit')])));
   row.dataset.host = h.id;
   return row;
 }
@@ -172,7 +190,7 @@ function render() {
 }
 function refreshDots() {
   for (const node of document.querySelectorAll('[data-host]')) {
-    const ts = tabs.filter(t => t.kind === 'term' && t.hostId === node.dataset.host);
+    const ts = tabs.filter(t => (t.kind === 'term' || t.kind === 'rdp') && t.hostId === node.dataset.host);
     node.dataset.state = ts.some(t => t.state === 'on') ? 'on' : ts.some(t => t.state === 'wait') ? 'wait' : '';
   }
   markHosts();
@@ -461,7 +479,62 @@ function showFp() {
   $('#fpBox').hidden = !editing;
   $('#fpText').textContent = editing?.fp || 'Pas encore confirmée : tant qu’elle ne l’est pas, CometSSH n’envoie pas les identifiants enregistrés. Vérifiez-la ci-contre.';
 }
-$('#add').onclick = () => editHost();
+$('#add').onclick = e => {
+  if (typeof rdpAvailable !== 'undefined' && rdpAvailable) {
+    menu(e.currentTarget, [
+      { icon: 'terminal', label: 'Serveur SSH', run: () => editHost() },
+      { icon: 'monitor', label: 'Bureau RDP (IronRDP)', run: () => editRdp() },
+    ]);
+  } else editHost();
+};
+let editingRdp = null;
+const rdpForm = $('#rdpForm');
+const rdpField = k => rdpForm.elements[k];
+function editRdp(h = null) {
+  editingRdp = h;
+  rdpForm.reset();
+  $('#rdpTitle').textContent = h ? 'Modifier ' + h.name : 'Nouveau bureau RDP';
+  $('#rdpDelete').hidden = !h;
+  if (h) {
+    rdpField('name').value = h.name || '';
+    rdpField('group').value = h.group || '';
+    rdpField('address').value = h.address || '';
+  }
+  rdpField('port').value = h?.port || 3389;
+  rdpField('username').value = h?.username || '';
+  rdpField('domain').value = h?.domain || '';
+  $('#rdpError').textContent = '';
+  closeDrawer();
+  openModal($('#rdpDialog'));
+  rdpField('name').focus();
+}
+$('#rdpDelete').onclick = async () => {
+  const h = editingRdp;
+  if (!h) return;
+  $('#rdpDialog').close();
+  await deleteHost(h);
+};
+rdpForm.onsubmit = async e => {
+  e.preventDefault();
+  const b = $('#rdpSave');
+  const data = {
+    kind: 'rdp',
+    name: rdpField('name').value.trim(),
+    group: rdpField('group').value.trim(),
+    address: rdpField('address').value.trim(),
+    port: Number(rdpField('port').value) || 3389,
+    username: rdpField('username').value.trim(),
+    domain: rdpField('domain').value.trim(),
+  };
+  busy(b, true);
+  try {
+    await api(editingRdp ? '/api/hosts/' + editingRdp.id : '/api/hosts', editingRdp ? 'PUT' : 'POST', data);
+    $('#rdpDialog').close();
+    toast(editingRdp ? `${data.name} mis à jour` : `${data.name} ajouté`, 'ok');
+    load();
+  } catch (err) { $('#rdpError').textContent = err.message; }
+  busy(b, false);
+};
 /* « Vérifier l'empreinte » : CometSSH récupère celle que présente le serveur, sans s'authentifier (rien n'est envoyé).
    Différente ou jamais confirmée : on la montre avec la commande pour la comparer sur le serveur lui-même, puis on
    l'accepte avec le mot de passe. Remplace l'ancien « Oublier », qui laissait la connexion suivante tout accepter. */

@@ -30,8 +30,9 @@ function attach(server) {
   server.on('upgrade', (req, socket, head) => {
     let url;
     try { url = new URL(req.url, 'http://x'); } catch { return socket.destroy(); }
+    if (url.pathname !== '/ws') return;
     const host = findHost(url.searchParams.get('host'));
-    if (url.pathname !== '/ws' || !req.headers.origin || !hostAllowed(req) || !sameOrigin(req) || !sessions.authed(req) || !host)
+    if (!req.headers.origin || !hostAllowed(req) || !sameOrigin(req) || !sessions.authed(req) || !host)
       return socket.destroy();
     wss.handleUpgrade(req, socket, head, ws => terminal(ws, req, host, url.searchParams));
   });

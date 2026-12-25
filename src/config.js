@@ -53,10 +53,19 @@ if (MASTER_KEY.length < 32) fatal('MASTER_KEY (32 caractères minimum) requise')
 const WEAK_KEY = new Set(MASTER_KEY).size < 10;
 if (APP_PASSWORD && APP_PASSWORD.length < 12) fatal('APP_PASSWORD doit faire au moins 12 caractères');
 
+// Passerelle IronRDP optionnelle (Devolutions Gateway, ex. http://rdp-gateway:7171). Vide = désactivé (0 ressource).
+const RDP_GATEWAY_URL = (env.RDP_GATEWAY_URL || '').trim().replace(/\/+$/, '');
+const RDP_GATEWAY_USER = (env.RDP_GATEWAY_USER || '').trim();
+const RDP_GATEWAY_PASS = env.RDP_GATEWAY_PASS || '';
+if (RDP_GATEWAY_URL && !/^https?:\/\/.+/.test(RDP_GATEWAY_URL)) {
+  fatal('RDP_GATEWAY_URL invalide (doit commencer par http:// ou https://)');
+}
+
 module.exports = {
   APP_PASSWORD, MASTER_KEY, WEAK_KEY, DOMAIN,
   PROXY_ALL, PROXIES, proxyRanges,
   ALLOW, DENY, allowNames,
   allowList: SSH_ALLOW.trim() ? words(SSH_ALLOW) : null,
   proxySetting: env.TRUST_PROXY || '', allowSetting: SSH_ALLOW,
+  RDP_GATEWAY_URL, RDP_GATEWAY_USER, RDP_GATEWAY_PASS,
 };

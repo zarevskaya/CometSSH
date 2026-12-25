@@ -23,6 +23,10 @@ services:
       DOMAIN: ${DOMAIN:-}
       TRUST_PROXY: ${TRUST_PROXY:-}
       SSH_ALLOW: ${SSH_ALLOW:-}
+      # Passerelle IronRDP optionnelle (activée avec « docker compose --profile rdp up -d »)
+      RDP_GATEWAY_URL: ${RDP_GATEWAY_URL:-}
+      RDP_GATEWAY_USER: ${RDP_GATEWAY_USER:-}
+      RDP_GATEWAY_PASS: ${RDP_GATEWAY_PASS:-}
     volumes:
       - ./data:/app/data
 
@@ -42,6 +46,26 @@ services:
       timeout: 5s
       retries: 3
       start_period: 15s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  # Passerelle IronRDP optionnelle (Devolutions Gateway) : 0 ressource quand le profil « rdp » n'est pas lancé.
+  rdp-gateway:
+    profiles: ["rdp"]
+    image: devolutions/devolutions-gateway:latest
+    container_name: ${CONTAINER_NAME:-cometssh}-rdp
+    restart: unless-stopped
+    environment:
+      HOSTNAME: ${DOMAIN:-localhost}
+      WEB_SCHEME: http
+      WEB_APP_ENABLED: "true"
+      WEB_APP_USERNAME: ${RDP_GATEWAY_USER:-cometssh}
+      WEB_APP_PASSWORD: ${RDP_GATEWAY_PASS:-}
+      TCP_ENABLED: "false"
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "3" }

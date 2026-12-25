@@ -251,7 +251,9 @@ function renderSubtabs(g) {
   if (!g) { applyTabColor(bar, null); return bar.replaceChildren(); }
   const h = hosts.find(x => x.id === g.id), ts = groupTabs(g);
   applyTabColor(bar, h);
-  const addBtn = h ? iconBtn('plus', `Ouvrir sur ${h.name}…`, ev => menu(ev.currentTarget, [
+  const addBtn = h ? iconBtn('plus', `Ouvrir sur ${h.name}…`, ev => menu(ev.currentTarget, h.kind === 'rdp' ? [
+    { icon: 'monitor', label: 'Bureau distant (IronRDP)', run: () => openRdp(h) },
+  ] : [
     { icon: 'terminal', label: 'Nouveau terminal', run: () => open(h) },
     { icon: 'folder', label: 'Explorateur de fichiers', run: () => openFiles(h) },
   ]), 'sub-add') : '';

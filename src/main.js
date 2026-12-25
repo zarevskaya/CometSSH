@@ -9,6 +9,7 @@ const sessions = require('./sessions');
 const { serveAsset } = require('./assets');
 const { createRouter } = require('./router');
 const terminal = require('./terminal');
+const rdpgw = require('./rdpgw');
 const leave = require('./leave');
 const sftp = require('./sftp');
 
@@ -56,8 +57,9 @@ const server = http.createServer(async (req, res) => {
     }
     if (isHttps(req)) res.setHeader('Strict-Transport-Security', 'max-age=31536000');
 
-    // 2. Fichiers de l'interface.
+    // 2. Fichiers de l'interface (et proxy optionnel vers la passerelle IronRDP /jet/*).
     if (serveAsset(req, res, path)) return;
+    if (rdpgw.proxyHttp(req, res)) return;
 
     // 3. Toute requête qui modifie quelque chose doit venir de la page elle-même (protection CSRF en plus de SameSite).
     if (!['GET', 'HEAD'].includes(req.method) && !sameOrigin(req)) return send(403, { error: 'Origine refusée' });
@@ -94,6 +96,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 terminal.attach(server);
+rdpgw.attachUpgrade(server);
 
 // Pas de limite de durée sur le corps des requêtes (gros envois SFTP), mais en-têtes limités à 20 s
 // et connexions inactives fermées : un client lent ne peut pas monopoliser le serveur.

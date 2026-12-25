@@ -18,6 +18,7 @@
   if (st.loginBgPreset) applyLoginBgPreset(st.loginBgPreset);
   if (st.itemColor) applyItemColor(st.itemColor);
   if (st.progress) applyProgress(st.progress);
+  if (typeof rdpAvailable !== 'undefined') rdpAvailable = !!st.rdpAvailable;
   loginMode = st.mode || 'password';
   if (st.setup) return wizard.start(0);
   if (!st.loggedIn) { sessionStorage.removeItem('bastion.wizard'); return show('login'); }
