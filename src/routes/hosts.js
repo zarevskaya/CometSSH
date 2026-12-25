@@ -59,8 +59,7 @@ module.exports = router => {
       if (!fields) return send(400, { error: 'Champs invalides : nom, adresse et port RDP (1-65535) requis' });
       fields.group = canonicalGroup(fields.group, db.settings.groups);
       const id = crypto.randomUUID();
-      const secret = mergeSecret({}, body);
-      const created = { id, ...fields, secret: sealHost(id, secret) };
+      const created = { id, ...fields, secret: sealHost(id, {}) };
       db.hosts.push(created); save();
       audit(req, 'bureau RDP ajouté', fields.name);
       return send(201, publicHost(created));
@@ -86,10 +85,7 @@ module.exports = router => {
       if (!fields) return send(400, { error: 'Champs invalides : nom, adresse et port RDP (1-65535) requis' });
       fields.group = canonicalGroup(fields.group, db.settings.groups);
       hostChanged(host.id);
-      let old = {};
-      try { old = unsealHost(host); } catch {}
-      const secret = mergeSecret(old, body);
-      Object.assign(host, fields, { secret: sealHost(host.id, secret) });
+      Object.assign(host, fields);
       delete host.fp;
       save(); audit(req, 'bureau RDP modifié', host.name);
       return send(200, publicHost(host));
@@ -188,54 +184,6 @@ module.exports = router => {
     hostChanged(host.id);
     host.fp = body.fp; save(); audit(req, 'empreinte acceptée', `${host.name} ${body.fp}`);
     send(200, publicHost(host));
-  });
-
-  // Jeton de session IronRDP (ASSOCIATION) pour la connexion directe en 1 clic depuis le composant WASM.
-  router.post(/^\/api\/hosts\/([\w-]+)\/rdp-session$/, async ({ req, send, params: [id] }) => {
-    const config = require('../config');
-    if (!config.RDP_GATEWAY_URL) return send(503, { error: 'Passerelle IronRDP non configurée' });
-    const host = findHost(id);
-    if (!host || host.kind !== 'rdp') return send(404, { error: 'Bureau RDP introuvable' });
-    const destination = `${host.address}:${host.port || 3389}`;
-    const base = config.RDP_GATEWAY_URL;
-    const auth = config.RDP_GATEWAY_USER
-      ? 'Basic ' + Buffer.from(`${config.RDP_GATEWAY_USER}:${config.RDP_GATEWAY_PASS}`).toString('base64')
-      : null;
-    try {
-      const appRes = await fetch(`${base}/jet/webapp/app-token`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', ...(auth && { authorization: auth }) },
-        body: JSON.stringify({ content_type: 'WEBAPP', subject: config.RDP_GATEWAY_USER || 'cometssh', lifetime: 120 }),
-      });
-      if (!appRes.ok) return send(502, { error: `Passerelle IronRDP : erreur app-token (${appRes.status})` });
-      const appToken = (await appRes.text()).trim();
-      const sessRes = await fetch(`${base}/jet/webapp/session-token`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${appToken}` },
-        body: JSON.stringify({
-          content_type: 'ASSOCIATION',
-          protocol: 'rdp',
-          destination,
-          session_id: crypto.randomUUID(),
-          lifetime: 120,
-        }),
-      });
-      if (!sessRes.ok) return send(502, { error: `Passerelle IronRDP : erreur session-token (${sessRes.status})` });
-      const token = (await sessRes.text()).trim();
-      let s = {};
-      try { s = unsealHost(host); } catch {}
-      audit(req, 'connexion IronRDP', host.name);
-      send(200, {
-        token,
-        destination,
-        username: host.username || '',
-        domain: host.domain || '',
-        password: s.rdpPassword || '',
-        wsPath: '/jet/rdp',
-      });
-    } catch (e) {
-      send(502, { error: `Passerelle IronRDP injoignable : ${e.message}` });
-    }
   });
 
   router.delete(ONE, ({ req, send, params: [id] }) => {

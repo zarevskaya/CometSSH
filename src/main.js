@@ -18,19 +18,8 @@ const ROUTES = ['auth', 'account', 'hosts', 'files', 'settings', 'backup', 'stat
 for (const name of ROUTES) require('./routes/' + name)(router);
 
 const SECURITY_HEADERS = {
-  'Content-Security-Policy': [
-    "default-src 'self'",
-    rdpgw.enabled() ? "script-src 'self' 'wasm-unsafe-eval' blob:" : "script-src 'self'",
-    "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
-    "font-src 'self'",
-    rdpgw.enabled() ? "connect-src 'self' ws: wss: blob: data:" : "connect-src 'self'",
-    ...(rdpgw.enabled() ? ["worker-src 'self' blob:"] : []),
-    "object-src 'none'",
-    "base-uri 'none'",
-    "form-action 'self'",
-    "frame-ancestors 'none'",
-  ].join('; '),
+  'Content-Security-Policy': ["default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline'", "img-src 'self' data: blob:",
+    "font-src 'self'", "connect-src 'self'", "object-src 'none'", "base-uri 'none'", "form-action 'self'", "frame-ancestors 'none'"].join('; '),
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'no-referrer',

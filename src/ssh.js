@@ -56,7 +56,7 @@ function hostFields(b) {
 function secretFields(b) {
   const s = {};
   if (b.appKey === true) s.appKey = true;
-  for (const k of ['password', 'key', 'passphrase', 'sudoPassword', 'rdpPassword']) {
+  for (const k of ['password', 'key', 'passphrase', 'sudoPassword']) {
     if (b[k] == null || b[k] === '') continue;
     if (typeof b[k] !== 'string' || b[k].length > 16384) throw new Error('identifiant invalide');
     s[k] = b[k];
@@ -79,7 +79,6 @@ function mergeSecret(base, body) {
   if (body.clearPassword) delete s.password;
   if (body.clearKey) { delete s.key; delete s.passphrase; }
   if (body.clearSudoPassword) delete s.sudoPassword;
-  if (body.clearRdpPassword) delete s.rdpPassword;
   return s;
 }
 

@@ -11,8 +11,6 @@ const FILES = {
   '/': ['public/index.html', 'text/html'],
   '/style.css': ['public/style.css', 'text/css'],
   '/xterm.js': ['node_modules/@xterm/xterm/lib/xterm.js', 'text/javascript'],
-  '/iron-rdp/desktop.js': ['node_modules/@devolutions/iron-remote-desktop/iron-remote-desktop.js', 'text/javascript'],
-  '/iron-rdp/rdp.js': ['node_modules/@devolutions/iron-remote-desktop-rdp/iron-remote-desktop-rdp.js', 'text/javascript'],
   '/xterm.css': ['node_modules/@xterm/xterm/css/xterm.css', 'text/css'],
   '/fit.js': ['node_modules/@xterm/addon-fit/lib/addon-fit.js', 'text/javascript'],
   '/search.js': ['node_modules/@xterm/addon-search/lib/addon-search.js', 'text/javascript'],

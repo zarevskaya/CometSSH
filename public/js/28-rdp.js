@@ -1,24 +1,30 @@
-/* ---------- Bureau distant RDP 100 % natif CometSSH (IronRDP WebAssembly) ----------
-   Zéro iframe, zéro logo Devolutions : le composant officiel @devolutions/iron-remote-desktop
-   et son moteur WASM (@devolutions/iron-remote-desktop-rdp) sont chargés à la demande uniquement
-   à l'ouverture d'un onglet RDP, et relayés par cometssh-rdp (/jet/rdp) en arrière-plan. */
+/* ---------- Bureau distant RDP (passerelle optionnelle Devolutions Gateway / IronRDP) ----------
+   Ouvre le client web officiel IronRDP (/jet/webapp/client/) dans un onglet CometSSH.
+   Désactivé par défaut tant que RDP_GATEWAY_URL n'est pas configuré (0 ressource). */
 let rdpAvailable = false;
-let ironLoadPromise = null;
 
-function loadIronRdp() {
-  if (!ironLoadPromise) {
-    ironLoadPromise = Promise.all([
-      import('/iron-rdp/desktop.js'),
-      import('/iron-rdp/rdp.js'),
-    ]).then(async ([deskMod, rdpMod]) => {
-      if (typeof rdpMod.init === 'function') await rdpMod.init('WARN');
-      return { deskMod, rdpMod };
-    }).catch(err => {
-      ironLoadPromise = null;
-      throw err;
+async function ensureRdpSession() {
+  try {
+    const cur = JSON.parse(sessionStorage.getItem('session') || 'null');
+    if (cur?.token && cur?.expires && Date.parse(cur.expires) > Date.now() + 60e3) return true;
+  } catch {}
+  try {
+    const r = await fetch('/jet/webapp/app-token', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ content_type: 'WEBAPP', subject: 'cometssh', lifetime: 28800 }),
     });
-  }
-  return ironLoadPromise;
+    if (!r.ok) return false;
+    const token = (await r.text()).trim();
+    if (!token) return false;
+    sessionStorage.setItem('session', JSON.stringify({
+      username: 'CometSSH',
+      token,
+      expires: new Date(Date.now() + 480 * 60e3).toISOString(),
+    }));
+    return true;
+  } catch { return false; }
 }
 
 function openRdp(host) {
@@ -27,150 +33,55 @@ function openRdp(host) {
   if (existing) return select(existing);
 
   const addr = `${host.address}:${host.port || 3389}`;
-  const mount = el('div', { className: 'rdp-mount' });
-  const statusText = el('strong', { textContent: `Connexion à ${host.name}…` });
-  const statusSub = el('small', { textContent: addr });
-  const overlay = el('div', { className: 'rdp-overlay' },
-    el('div', { className: 'rdp-card' },
-      el('span', { className: 'spin rdp-spin', ariaHidden: 'true' }),
-      statusText,
-      statusSub,
-      el('div', { className: 'rdp-card-acts' },
-        button('refresh', 'Réessayer', () => connect(), 'sm primary rdp-retry'),
-        button('x', 'Fermer', () => closeTab(t), 'sm ghost'))));
-  overlay.querySelector('.rdp-retry').hidden = true;
+  const frame = el('iframe', {
+    className: 'rdp-frame',
+    title: `Bureau RDP · ${host.name}`,
+    allow: 'clipboard-read; clipboard-write; fullscreen',
+  });
+  const boot = async () => {
+    await ensureRdpSession();
+    frame.src = '/jet/webapp/client';
+  };
 
-  const dot = el('span', { className: 'rdp-dot' });
-  const cadBtn = el('button', { type: 'button', className: 'rdp-tb-btn', title: 'Envoyer Ctrl+Alt+Suppr', onclick: () => { ui?.ctrlAltDel?.(); } }, icon('shield'), el('span', { textContent: 'Ctrl+Alt+Suppr' }));
-  const fullBtn = el('button', { type: 'button', className: 'rdp-tb-btn', title: 'Plein écran', onclick: () => {
+  const copyChip = (label, val) => {
+    const b = el('button', {
+      type: 'button',
+      className: 'rdp-chip',
+      title: `Copier ${label} : ${val}`,
+      onclick: async () => {
+        try { await navigator.clipboard.writeText(val); toast(`${label} copié`, 'ok'); }
+        catch { prompt(`Copier ${label} :`, val); }
+      },
+    }, el('span', { textContent: label }), el('code', { textContent: val }), icon('copy'));
+    return b;
+  };
+
+  const fullBtn = iconBtn('monitor', 'Plein écran', () => {
     if (document.fullscreenElement === stage) document.exitFullscreen?.();
     else stage.requestFullscreen?.().catch(() => {});
-  } }, icon('monitor'), el('span', { textContent: 'Plein écran' }));
-  const retryBtn = el('button', { type: 'button', className: 'rdp-tb-btn', title: 'Reconnecter', onclick: () => connect() }, icon('refresh'));
-  const toolbar = el('div', { className: 'rdp-bar', role: 'toolbar', 'aria-label': 'Contrôles RDP' },
-    el('span', { className: 'rdp-badge' }, dot, el('strong', { textContent: host.name }), el('small', { textContent: 'RDP' })),
-    el('span', { className: 'rdp-sep' }),
-    cadBtn, fullBtn, retryBtn);
+  }, 'rdp-tb');
+  const reloadBtn = iconBtn('refresh', 'Recharger le client IronRDP', () => { sessionStorage.removeItem('session'); boot(); }, 'rdp-tb');
 
-  const stage = el('div', { className: 'rdp-stage' }, mount, toolbar, overlay);
+  const topbar = el('div', { className: 'rdp-info-bar' },
+    el('span', { className: 'rdp-pill-name' }, icon('monitor'), el('strong', { textContent: host.name }), el('small', { textContent: 'IronRDP' })),
+    copyChip('Hôte', addr),
+    host.username ? copyChip('Utilisateur', host.domain ? `${host.domain}\\${host.username}` : host.username) : '',
+    el('span', { className: 'spacer' }),
+    reloadBtn,
+    fullBtn);
+
+  const stage = el('div', { className: 'rdp-stage' }, topbar, frame);
   const box = el('div', { className: 'term rdpbox', hidden: true }, stage);
-
-  let ui = null, dead = false, ready = false, wc = null, resizeTimer = null;
-
-  function setStatus(state, title, sub = '') {
-    t.state = state;
-    t.tab.dataset.state = state;
-    dot.dataset.state = state;
-    overlay.classList.toggle('hide', state === 'on');
-    overlay.classList.toggle('err', state === 'off');
-    overlay.querySelector('.rdp-spin').hidden = state !== 'wait';
-    overlay.querySelector('.rdp-retry').hidden = state !== 'off';
-    statusText.textContent = title;
-    statusSub.textContent = sub;
-    refreshDots();
-  }
-
-  function teardown() {
-    ready = false;
-    try { ui?.shutdown?.(); } catch {}
-    ui = null; wc = null;
-    mount.replaceChildren();
-  }
-
-  function resizeRemote() {
-    if (!ready || !ui) return;
-    const r = stage.getBoundingClientRect();
-    if (r.width < 120 || r.height < 120) return;
-    try { ui.resize(Math.round(r.width), Math.round(r.height)); } catch {}
-  }
-
-  async function connect() {
-    if (dead) return;
-    teardown();
-    setStatus('wait', `Connexion à ${host.name}…`, addr);
-
-    let mods, sess;
-    try {
-      [mods, sess] = await Promise.all([
-        loadIronRdp(),
-        api(`/api/hosts/${encodeURIComponent(host.id)}/rdp-session`, 'POST', {}),
-      ]);
-    } catch (err) {
-      return setStatus('off', 'Impossible de démarrer la session RDP', err.message);
-    }
-    if (dead) return;
-
-    const r = stage.getBoundingClientRect();
-    const width = Math.max(640, Math.round(r.width || 1280));
-    const height = Math.max(480, Math.round(r.height || 800));
-    const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-    const wsUrl = `${proto}://${location.host}${sess.wsPath || '/jet/rdp'}`;
-
-    const elem = document.createElement('iron-remote-desktop');
-    elem.scale = 'fit';
-    elem.flexcenter = 'true';
-    elem.verbose = 'false';
-    elem.module = mods.rdpMod.Backend;
-    wc = elem;
-
-    elem.addEventListener('ready', async ev => {
-      if (dead || wc !== elem) return;
-      ui = ev.detail?.irgUserInteraction;
-      if (!ui) return setStatus('off', 'Composant IronRDP invalide', 'Interface irgUserInteraction introuvable.');
-      try {
-        ui.setEnableClipboard?.(true);
-        ui.setEnableAutoClipboard?.(true);
-        ui.setScale?.(1); // ScreenScale.Fit
-        ui.setVisibility?.(true);
-        ui.onWarningCallback?.(msg => console.warn('[IronRDP]', msg));
-        const cfg = ui.configBuilder()
-          .withDestination(sess.destination)
-          .withProxyAddress(wsUrl)
-          .withAuthToken(sess.token)
-          .withDesktopSize({ width, height })
-          .withExtension(mods.rdpMod.credentialsCallback(() => ({
-            username: sess.username || '',
-            password: sess.password || '',
-            ...(sess.domain ? { domain: sess.domain } : {}),
-          })))
-          .build();
-        await ui.connect(cfg);
-        if (dead || wc !== elem) return;
-        ready = true;
-        ui.setScale?.(1);
-        ui.setVisibility?.(true);
-        setStatus('on', host.name, '');
-      } catch (err) {
-        if (dead || wc !== elem) return;
-        ready = false;
-        const msg = typeof err === 'string' ? err : err?.backtrace?.() || err?.message || 'Erreur de connexion RDP';
-        setStatus('off', 'Connexion RDP échouée', String(msg));
-      }
-    });
-
-    elem.addEventListener('termination', ev => {
-      if (dead || wc !== elem) return;
-      ready = false;
-      const reason = ev.detail?.reason?.() || 'Session fermée par le serveur distant.';
-      setStatus('off', 'Session RDP terminée', String(reason));
-    });
-
-    mount.append(elem);
-  }
 
   const t = {
     kind: 'rdp',
     hostId: host.id,
     box,
-    state: 'wait',
-    onShow() { wc?.focus?.(); },
-    onResize() { clearTimeout(resizeTimer); resizeTimer = setTimeout(resizeRemote, 250); },
-    dispose() {
-      dead = true;
-      clearTimeout(resizeTimer);
-      teardown();
-    },
+    state: 'on',
+    onShow() { frame.focus?.(); },
+    dispose() { frame.src = 'about:blank'; },
   };
   addTab(t, 'Bureau', 'monitor');
-  connect();
+  setState(t, 'on');
+  boot();
 }
