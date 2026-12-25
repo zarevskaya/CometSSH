@@ -226,6 +226,7 @@ function openRdp(host) {
       ready = true;
       setStatus('on', host.name, '');
       canvas.focus();
+      setTimeout(resizeRemote, 300);
 
       session.run().then(info => {
         if (dead) return;
