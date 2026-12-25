@@ -28,40 +28,64 @@ function proxyHttp(req, res) {
   if (authHeader) headers.authorization = authHeader;
   // Devolutions Gateway répond 200 sur /jet/webapp/client et 404 avec un slash final.
   const upstreamPath = req.url.replace(/^\/jet\/webapp\/client\/(?=[?#]|$)/, '/jet/webapp/client');
+  const isAppToken = req.method === 'POST' && upstreamPath.split('?')[0] === '/jet/webapp/app-token';
 
-  const up = mod.request({
-    hostname: target.hostname,
-    port: target.port || (target.protocol === 'https:' ? 443 : 80),
-    path: upstreamPath,
-    method: req.method,
-    headers,
-  }, upRes => {
-    const outHeaders = { ...upRes.headers };
-    // Retire les en-têtes globaux restrictifs posés par main.js avant de répondre.
-    res.removeHeader('X-Frame-Options');
-    res.removeHeader('Content-Security-Policy');
-    // Permet l'intégration de la webapp IronRDP (WASM + scripts internes) dans l'onglet iframe de CometSSH uniquement.
-    outHeaders['x-frame-options'] = 'SAMEORIGIN';
-    outHeaders['content-security-policy'] = [
-      "default-src 'self' blob: data:",
-      "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:",
-      "style-src 'self' 'unsafe-inline' https://cdnfonts.devolutions.net",
-      "font-src 'self' data: https://cdnfonts.devolutions.net",
-      "img-src 'self' data: blob:",
-      "connect-src 'self' ws: wss: blob: data:",
-      "worker-src 'self' blob:",
-      "frame-ancestors 'self'",
-    ].join('; ');
-    res.writeHead(upRes.statusCode || 502, outHeaders);
-    upRes.pipe(res);
-  });
-  up.on('error', e => {
-    if (!res.headersSent) {
-      res.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end(`Passerelle IronRDP injoignable : ${e.message}`);
-    } else res.destroy();
-  });
-  req.pipe(up);
+  const forward = bodyBuf => {
+    if (bodyBuf !== null) {
+      headers['content-type'] = 'application/json';
+      headers['content-length'] = Buffer.byteLength(bodyBuf);
+    }
+    const up = mod.request({
+      hostname: target.hostname,
+      port: target.port || (target.protocol === 'https:' ? 443 : 80),
+      path: upstreamPath,
+      method: req.method,
+      headers,
+    }, upRes => {
+      const outHeaders = { ...upRes.headers };
+      // Retire les en-têtes globaux restrictifs posés par main.js avant de répondre.
+      res.removeHeader('X-Frame-Options');
+      res.removeHeader('Content-Security-Policy');
+      // Permet l'intégration de la webapp IronRDP (WASM + scripts internes) dans l'onglet iframe de CometSSH uniquement.
+      outHeaders['x-frame-options'] = 'SAMEORIGIN';
+      outHeaders['content-security-policy'] = [
+        "default-src 'self' blob: data:",
+        "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:",
+        "style-src 'self' 'unsafe-inline' https://cdnfonts.devolutions.net",
+        "font-src 'self' data: https://cdnfonts.devolutions.net",
+        "img-src 'self' data: blob:",
+        "connect-src 'self' ws: wss: blob: data:",
+        "worker-src 'self' blob:",
+        "frame-ancestors 'self'",
+      ].join('; ');
+      res.writeHead(upRes.statusCode || 502, outHeaders);
+      upRes.pipe(res);
+    });
+    up.on('error', e => {
+      if (!res.headersSent) {
+        res.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end(`Passerelle IronRDP injoignable : ${e.message}`);
+      } else res.destroy();
+    });
+    if (bodyBuf !== null) up.end(bodyBuf);
+    else req.pipe(up);
+  };
+
+  if (isAppToken && config.RDP_GATEWAY_USER) {
+    // Remplace le « subject » par l'utilisateur interne de la passerelle (SSO transparent via la session CometSSH).
+    const chunks = []; let size = 0;
+    req.on('data', c => { size += c.length; if (size <= 16384) chunks.push(c); });
+    req.on('end', () => {
+      let json = {};
+      try { json = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch {}
+      json.subject = config.RDP_GATEWAY_USER;
+      if (!json.content_type) json.content_type = 'WEBAPP';
+      forward(Buffer.from(JSON.stringify(json)));
+    });
+    return true;
+  }
+
+  forward(null);
   return true;
 }
 
