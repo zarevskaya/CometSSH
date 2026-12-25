@@ -10,7 +10,10 @@ function loadIronRdp() {
     ironLoadPromise = Promise.all([
       import('/iron-rdp/desktop.js'),
       import('/iron-rdp/rdp.js'),
-    ]).then(([deskMod, rdpMod]) => ({ deskMod, rdpMod })).catch(err => {
+    ]).then(async ([deskMod, rdpMod]) => {
+      if (typeof rdpMod.init === 'function') await rdpMod.init('WARN');
+      return { deskMod, rdpMod };
+    }).catch(err => {
       ironLoadPromise = null;
       throw err;
     });
@@ -107,7 +110,7 @@ function openRdp(host) {
     elem.scale = 'fit';
     elem.flexcenter = 'true';
     elem.verbose = 'false';
-    elem.module = mods.rdpMod;
+    elem.module = mods.rdpMod.Backend;
     wc = elem;
 
     elem.addEventListener('ready', async ev => {
