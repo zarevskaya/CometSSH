@@ -11,7 +11,7 @@ function openRdp(host) {
   const addr = `${host.address}:${host.port || 3389}`;
   const frame = el('iframe', {
     className: 'rdp-frame',
-    src: '/jet/webapp/client/',
+    src: '/jet/webapp/client',
     title: `Bureau RDP · ${host.name}`,
     allow: 'clipboard-read; clipboard-write; fullscreen',
   });
@@ -33,7 +33,7 @@ function openRdp(host) {
     if (document.fullscreenElement === stage) document.exitFullscreen?.();
     else stage.requestFullscreen?.().catch(() => {});
   }, 'rdp-tb');
-  const reloadBtn = iconBtn('refresh', 'Recharger le client IronRDP', () => { frame.src = '/jet/webapp/client/'; }, 'rdp-tb');
+  const reloadBtn = iconBtn('refresh', 'Recharger le client IronRDP', () => { frame.src = '/jet/webapp/client'; }, 'rdp-tb');
 
   const topbar = el('div', { className: 'rdp-info-bar' },
     el('span', { className: 'rdp-pill-name' }, icon('monitor'), el('strong', { textContent: host.name }), el('small', { textContent: 'IronRDP' })),

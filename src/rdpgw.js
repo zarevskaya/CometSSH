@@ -26,15 +26,20 @@ function proxyHttp(req, res) {
   const headers = { ...req.headers, host: target.host };
   delete headers.cookie; // ne transmet jamais le cookie de session CometSSH au sidecar
   if (authHeader) headers.authorization = authHeader;
+  // Devolutions Gateway répond 200 sur /jet/webapp/client et 404 avec un slash final.
+  const upstreamPath = req.url.replace(/^\/jet\/webapp\/client\/(?=[?#]|$)/, '/jet/webapp/client');
 
   const up = mod.request({
     hostname: target.hostname,
     port: target.port || (target.protocol === 'https:' ? 443 : 80),
-    path: req.url,
+    path: upstreamPath,
     method: req.method,
     headers,
   }, upRes => {
     const outHeaders = { ...upRes.headers };
+    // Retire les en-têtes globaux restrictifs posés par main.js avant de répondre.
+    res.removeHeader('X-Frame-Options');
+    res.removeHeader('Content-Security-Policy');
     // Permet l'intégration de la webapp IronRDP (WASM + scripts internes) dans l'onglet iframe de CometSSH uniquement.
     outHeaders['x-frame-options'] = 'SAMEORIGIN';
     outHeaders['content-security-policy'] = [
