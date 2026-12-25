@@ -122,7 +122,7 @@ function publicHost(host) {
   const { secret, ...h } = host;
   let s = {};
   try { s = unsealHost(host); } catch {}
-  return { ...h, hasPassword: !!s.password, hasKey: !!s.key, hasAppKey: !!s.appKey, hasSudoPassword: !!s.sudoPassword };
+  return { ...h, hasPassword: !!s.password, hasKey: !!s.key, hasAppKey: !!s.appKey, hasSudoPassword: !!s.sudoPassword, hasRdpPassword: !!s.rdpPassword };
 }
 const findHost = id => db.hosts.find(h => h.id === id);
 // Serveur modifié, supprimé ou remplacé par une restauration : les modules abonnés (SFTP, tableau de bord…)

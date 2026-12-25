@@ -503,6 +503,8 @@ function editRdp(h = null) {
   rdpField('port').value = h?.port || 3389;
   rdpField('username').value = h?.username || '';
   rdpField('domain').value = h?.domain || '';
+  rdpField('rdpPassword').placeholder = h?.hasRdpPassword ? 'Enregistré · laisser vide pour le conserver' : 'Facultatif (connexion en 1 clic si renseigné)';
+  $('#clearRdpOnlyPassword').hidden = !h?.hasRdpPassword;
   $('#rdpError').textContent = '';
   closeDrawer();
   openModal($('#rdpDialog'));
@@ -526,6 +528,8 @@ rdpForm.onsubmit = async e => {
     username: rdpField('username').value.trim(),
     domain: rdpField('domain').value.trim(),
   };
+  if (rdpField('rdpPassword').value) data.rdpPassword = rdpField('rdpPassword').value;
+  if (rdpField('clearRdpPassword').checked) data.clearRdpPassword = true;
   busy(b, true);
   try {
     await api(editingRdp ? '/api/hosts/' + editingRdp.id : '/api/hosts', editingRdp ? 'PUT' : 'POST', data);
