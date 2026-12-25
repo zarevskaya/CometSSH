@@ -24,7 +24,7 @@ function writeLayout() {
   const items = order.map(t => {
     const sp = groups.get(t.hostId)?.split, pane = sp?.a === t ? 'a' : sp?.b === t ? 'b' : null;
     return { kind: t.kind, host: t.hostId, label: t.label,
-      ...(t.kind === 'term' ? { shell: t.shellId, cwd: t.cwd || '' } : { path: t.path }),
+      ...(t.kind === 'term' ? { shell: t.shellId, cwd: t.cwd || '' } : t.kind === 'rdp' ? {} : { path: t.path }),
       ...(pane && { pane }), ...(pane === 'a' && { ratio: sp.ratio }) };
   });
   const active = order.indexOf(current);
@@ -45,6 +45,7 @@ async function restoreLayout() {
       const h = hosts.find(x => x.id === it.host), before = tabs.length;
       if (h && it.kind === 'term') open(h, typeof it.cwd === 'string' ? it.cwd : '', { shell: typeof it.shell === 'string' ? it.shell : null, label: it.label });
       else if (h && it.kind === 'files') openFiles(h, typeof it.path === 'string' ? it.path : null);
+      else if (h && it.kind === 'rdp') openRdp(h);
       else if (h && it.kind === 'edit' && typeof it.path === 'string') await openEditor(h, it.path).catch(() => {});
       made.push(tabs.length > before ? tabs.at(-1) : null);
     }
