@@ -1244,6 +1244,12 @@ const SETTINGS = [
           glowRow('hosts', 'Icônes des serveurs', 'Les reflets autour des avatars et des connexions actives, et le halo de l’écran d’accueil.',
             el('span', { className: 'glow-demo hosts', ariaHidden: 'true' }, el('i'), el('b'))))));
 
+      body.append(el('div', { className: 'set-group' },
+        el('div', { className: 'set-row-head' }, el('h3', { textContent: 'Onglet serveur actif' }),
+          el('p', { textContent: 'Utilise la couleur du serveur (réglable dans Organisation) pour repérer tout de suite la machine ouverte. Choix gardé sur cet appareil.' })),
+        choice('Style de coloration', 'Appliqué en direct sur la barre des serveurs et la barre SSH/SFTP.',
+          [['off', 'Neutre'], ['discret', 'Discret'], ['marque', 'Marqué']], tabTintNow(), v => applyTabTint(v))));
+
       // Animations : choix propre à cet appareil
       body.append(progressGroup(saved));
       const motionNote = motionQuery.matches

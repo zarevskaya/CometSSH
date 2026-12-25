@@ -238,11 +238,19 @@ function toggleSplit(g, anchor) {
   openSplitPopover(g, anchor);
 }
 
+function applyTabColor(node, h) {
+  if (!node) return;
+  if (!h) { node.style.removeProperty('--th'); node.style.removeProperty('--ts'); return; }
+  const { hue, sat } = tabColorOf(h);
+  node.style.setProperty('--th', hue);
+  node.style.setProperty('--ts', sat);
+}
 function renderSubtabs(g) {
   const bar = $('#subtabs');
   bar.hidden = !g;
-  if (!g) return bar.replaceChildren();
+  if (!g) { applyTabColor(bar, null); return bar.replaceChildren(); }
   const h = hosts.find(x => x.id === g.id), ts = groupTabs(g);
+  applyTabColor(bar, h);
   const addBtn = h ? iconBtn('plus', `Ouvrir sur ${h.name}…`, ev => menu(ev.currentTarget, [
     { icon: 'terminal', label: 'Nouveau terminal', run: () => open(h) },
     { icon: 'folder', label: 'Explorateur de fichiers', run: () => openFiles(h) },
@@ -279,7 +287,10 @@ function refreshGroups() {
     const n = g.tab.querySelector('.cnt');
     n.textContent = ts.length > 1 ? ts.length : '';
     n.title = (ts.length > 1 ? `${ts.length} onglets` : '') + (dirty ? ` · ${dirty} fichier${dirty > 1 ? 's' : ''} non enregistré${dirty > 1 ? 's' : ''}` : '');
-    const name = hosts.find(h => h.id === g.id)?.name;                // machine renommée entre-temps
+    const h = hosts.find(x => x.id === g.id);
+    applyTabColor(g.tab, h);
+    if (current?.hostId === g.id) applyTabColor($('#subtabs'), h);
+    const name = h?.name;                // machine renommée entre-temps
     if (name && name !== g.name) { g.name = name; g.tab.querySelector('.tn').textContent = name; }
   }
 }
@@ -319,6 +330,7 @@ function groupFor(hostId) {
     el('button', { type: 'button', className: 'tl', title: name, onclick: () => select(g.last || groupTabs(g)[0]) },
       host ? avatar(host, 'av mini') : icon('server'), el('span', { className: 'tn', textContent: name }), el('span', { className: 'cnt' }), el('span', { className: 'dot' })),
     iconBtn('x', `Fermer tous les onglets de ${name}`, () => closeGroup(g), 'tx'));
+  applyTabColor(g.tab, host);
   g.tab.onauxclick = e => { if (e.button === 1) { e.preventDefault(); closeGroup(g); } };
   groups.set(hostId, g); $('#tabs').append(g.tab);
   return g;

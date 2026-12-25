@@ -345,23 +345,74 @@ main{position:relative;display:flex;flex-direction:column;min-width:0;min-height
 .kbtn{display:flex;align-items:center;gap:8px;height:32px;padding:0 6px 0 10px;border-radius:var(--r1);border:1px solid var(--line);background:var(--bg1);color:var(--text3);font-size:13px;flex:none;transition:border-color .15s,color .15s}
 .kbtn:hover{border-color:var(--line3);color:var(--text2)}
 #terms{position:relative;flex:1;min-height:0}
-/* Onglets à deux niveaux : machines en haut, leurs onglets dessous */
-.tab.host .tl .i{color:var(--text3)}
-.tab.host.on .tl .i{color:var(--acc)}
+/* Onglets à deux niveaux : machines en haut, leurs onglets dessous
+   Coloration réglable dans Paramètres › Apparence : html[data-tab-tint="off" | "discret" | "marque"] */
+.tab.host{position:relative;--th:215;--ts:.18}
+.tab.host::after{content:"";position:absolute;left:9px;right:9px;bottom:0;height:2px;border-radius:2px 2px 0 0;background:hsl(var(--th) calc(60% * var(--ts)) 56% / .4);opacity:.4;pointer-events:none;transition:opacity .15s,left .18s var(--ease),right .18s var(--ease),background .15s,height .15s}
+.tab.host:hover::after{opacity:.75}
 .tab.host .tl{font-weight:500}
+.tab.host .tl .i{color:var(--text3)}
+
+/* Mode discret (par défaut) : fond teinté doux, fine bordure colorée et barre 2 px */
+html[data-tab-tint="discret"] .tab.host{border-color:hsl(var(--th) calc(40% * var(--ts)) 52% / .16)}
+html[data-tab-tint="discret"] .tab.host.on{
+  background:hsl(var(--th) calc(38% * var(--ts)) 50% / .14);
+  border-color:hsl(var(--th) calc(58% * var(--ts)) 58% / .5);
+  color:var(--text);
+  box-shadow:inset 0 1px 0 hsl(var(--th) calc(65% * var(--ts)) 72% / .12)
+}
+html[data-tab-tint="discret"] .tab.host.on::after{left:6px;right:6px;height:2px;background:hsl(var(--th) calc(70% * var(--ts)) 62%);opacity:1}
+html[data-tab-tint="discret"] .tab.host.on .tl .i{color:hsl(var(--th) calc(70% * var(--ts)) 72%)}
+
+/* Mode marqué : fond plus franc, bordure pleine couleur, barre 3 px et texte en gras */
+html[data-tab-tint="marque"] .tab.host{border-color:hsl(var(--th) calc(42% * var(--ts)) 52% / .2);opacity:.78}
+html[data-tab-tint="marque"] .tab.host:hover{opacity:1}
+html[data-tab-tint="marque"] .tab.host.on{
+  opacity:1;
+  background:hsl(var(--th) calc(55% * var(--ts)) 46% / .28);
+  border-color:hsl(var(--th) calc(75% * var(--ts)) 60% / .85);
+  color:var(--text);
+  box-shadow:inset 0 1px 0 hsl(var(--th) calc(75% * var(--ts)) 78% / .22),0 0 0 1px hsl(var(--th) calc(70% * var(--ts)) 56% / .25)
+}
+html[data-tab-tint="marque"] .tab.host.on::after{left:4px;right:4px;height:3px;background:hsl(var(--th) calc(82% * var(--ts)) 66%);opacity:1}
+html[data-tab-tint="marque"] .tab.host.on .tl{font-weight:600}
+html[data-tab-tint="marque"] .tab.host.on .tl .i{color:hsl(var(--th) calc(75% * var(--ts)) 78%)}
+
+/* Mode neutre : comportement standard sans teinte par serveur */
+html[data-tab-tint="off"] .tab.host::after{display:none}
+html[data-tab-tint="off"] .tab.host.on .tl .i{color:var(--acc)}
+
+/* Adaptation mode clair */
+[data-mode=light][data-tab-tint="discret"] .tab.host.on{
+  background:hsl(var(--th) calc(55% * var(--ts)) 52% / .12);
+  border-color:hsl(var(--th) calc(58% * var(--ts)) 45% / .45)
+}
+[data-mode=light][data-tab-tint="marque"] .tab.host.on{
+  background:hsl(var(--th) calc(65% * var(--ts)) 50% / .2);
+  border-color:hsl(var(--th) calc(68% * var(--ts)) 42% / .8);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 0 0 1px hsl(var(--th) calc(68% * var(--ts)) 42% / .22)
+}
+[data-mode=light] .tab.host.on::after{background:hsl(var(--th) calc(70% * var(--ts)) 45%)}
+[data-mode=light] .tab.host.on .tl .i{color:hsl(var(--th) calc(68% * var(--ts)) 36%)}
+
 .cnt{min-width:18px;height:18px;padding:0 5px;border-radius:9px;display:inline-grid;place-items:center;font:600 10.5px/1 var(--mono);background:var(--bg3);color:var(--text3)}
 .cnt:empty{display:none}
-.tab.host.on .cnt{background:rgba(var(--acc-rgb),.16);color:var(--acc2)}
+html:not([data-tab-tint="off"]) .tab.host.on .cnt{background:hsl(var(--th) calc(60% * var(--ts)) 54% / .2);color:hsl(var(--th) calc(72% * var(--ts)) 78%)}
+html[data-tab-tint="off"] .tab.host.on .cnt{background:rgba(var(--acc-rgb),.16);color:var(--acc2)}
+[data-mode=light]:not([data-tab-tint="off"]) .tab.host.on .cnt{background:hsl(var(--th) calc(62% * var(--ts)) 46% / .16);color:hsl(var(--th) calc(70% * var(--ts)) 34%)}
 .tab.host.dirty .cnt,.tab.host.dirty .cnt:empty{display:inline-grid;background:rgba(var(--acc-rgb),.2);color:var(--acc2);box-shadow:0 0 0 1px rgba(var(--acc-rgb),.45)}
 .tab.host.dirty .cnt:empty{min-width:8px;width:8px;height:8px;padding:0}
-#subtabs{display:flex;align-items:center;justify-content:space-between;gap:10px;height:40px;padding:0 12px;border-bottom:1px solid var(--line);background:rgba(0,0,0,.16)}
+#subtabs{display:flex;align-items:center;justify-content:space-between;gap:10px;height:40px;padding:0 12px;border-bottom:1px solid hsl(var(--th,215) calc(50% * var(--ts,.18)) 54% / .24);background:linear-gradient(180deg,hsl(var(--th,215) calc(40% * var(--ts,.18)) 40% / .07),rgba(0,0,0,.16))}
+html[data-tab-tint="off"] #subtabs{border-bottom-color:var(--line);background:rgba(0,0,0,.16)}
 #subtabs[hidden]{display:none}
 .sub-tabs{flex:1;min-width:0;display:flex;align-items:center;gap:4px;height:100%;overflow-x:auto;scrollbar-width:none}
 .sub-tabs::-webkit-scrollbar{display:none}
 #subtabs .tab{position:relative;height:28px;border:1px solid transparent;border-radius:8px;background:transparent;box-shadow:none;animation:fade .2s}
 #subtabs .tab:hover{background:rgba(255,255,255,.05)}
-#subtabs .tab::after{content:"";position:absolute;left:10px;right:10px;bottom:-6px;height:2px;border-radius:2px 2px 0 0;background:var(--acc);transform:scaleX(0);transition:transform .2s var(--ease)}
-#subtabs .tab.on{background:var(--bg2);border-color:var(--line2);color:var(--text)}
+#subtabs .tab::after{content:"";position:absolute;left:10px;right:10px;bottom:-6px;height:2px;border-radius:2px 2px 0 0;background:hsl(var(--th,215) calc(70% * var(--ts,.18)) 62%);transform:scaleX(0);transition:transform .2s var(--ease)}
+html[data-tab-tint="off"] #subtabs .tab::after{background:var(--acc)}
+#subtabs .tab.on{background:var(--bg2);border-color:hsl(var(--th,215) calc(50% * var(--ts,.18)) 55% / .36);color:var(--text)}
+html[data-tab-tint="off"] #subtabs .tab.on{border-color:var(--line2)}
 #subtabs .tab.on::after{transform:none}
 #subtabs .tl{font-size:12.5px;max-width:200px;padding:0 6px 0 9px;gap:7px}
 #subtabs .tab .tx{opacity:0}

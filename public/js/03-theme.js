@@ -285,6 +285,15 @@ function applyGlow(v) {
 }
 const glowNow = () => ({ login: !document.documentElement.classList.contains('no-glow-login'), hosts: !document.documentElement.classList.contains('no-glow-hosts') });
 applyGlow(store.get('glow', true));
+const TAB_TINTS = ['off', 'discret', 'marque'];
+function applyTabTint(v) {
+  const mode = TAB_TINTS.includes(v) ? v : 'discret';
+  document.documentElement.dataset.tabTint = mode;
+  store.set('tabTint', mode);
+  return mode;
+}
+const tabTintNow = () => document.documentElement.dataset.tabTint || 'discret';
+applyTabTint(store.get('tabTint', 'discret'));
 
 /* Catalogue de personnalisation commun à CometSSH, Dockage et Cloud : teinte des panneaux, fonds prédéfinis (application et
    page de connexion), couleur des icônes, effet des barres de progression. Mêmes identifiants partout (validés côté serveur). */

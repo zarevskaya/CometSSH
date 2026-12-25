@@ -87,6 +87,10 @@ function avatar(h, cls = 'av', look = lookOf(h)) {
   a.dataset.av = h.id;
   return a;
 }
+function tabColorOf(h) {
+  const c = LOOK.colors.find(x => x[0] === h?.look?.color);
+  return { hue: c ? c[2] : hueOf(h?.name || ''), sat: c ? c[3] : 1 };
+}
 // Après un changement d'apparence : onglets, cartes et paramètres suivent (la barre latérale est redessinée par render).
 function refreshAvatars(h) {
   for (const a of document.querySelectorAll(`[data-av="${h.id}"]`)) {
@@ -94,6 +98,7 @@ function refreshAvatars(h) {
     n.append(...[...a.children].filter(c => c.classList.contains('dot')));
     a.replaceWith(n);
   }
+  if (typeof refreshGroups === 'function') refreshGroups();
 }
 let lookTarget = null;   // serveur dont l'apparence s'ouvre en arrivant dans Paramètres › Organisation
 function authBadge(h) {
