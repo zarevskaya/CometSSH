@@ -50,8 +50,9 @@ services:
       driver: json-file
       options: { max-size: "10m", max-file: "3" }
 
-  # Passerelle IronRDP (Devolutions Gateway), active par défaut (aucun port exposé, proxyfiée via /jet/*).
+  # Passerelle IronRDP optionnelle (Devolutions Gateway) : 0 ressource quand le profil « rdp » n'est pas lancé.
   rdp-gateway:
+    profiles: ["rdp"]
     image: devolutions/devolutions-gateway:latest
     container_name: ${CONTAINER_NAME:-cometssh}-rdp
     restart: unless-stopped
