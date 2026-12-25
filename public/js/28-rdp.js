@@ -172,11 +172,17 @@ function openRdp(host) {
     session = null;
   }
 
+  const alignW = v => Math.max(640, Math.round(v) & ~3);
+  const alignH = v => Math.max(480, Math.round(v) & ~1);
+
   function resizeRemote() {
     if (!ready || !session) return;
     const r = stage.getBoundingClientRect();
     if (r.width < 120 || r.height < 120) return;
-    try { session.resize(Math.round(r.width), Math.round(r.height)); } catch {}
+    const isFs = document.fullscreenElement === stage;
+    const w = alignW(isFs ? Math.max(r.width, screen.width) : r.width);
+    const h = alignH(isFs ? Math.max(r.height, screen.height) : r.height);
+    try { session.resize(w, h); } catch {}
   }
   const onFsChange = () => {
     clearTimeout(resizeTimer);
@@ -202,8 +208,8 @@ function openRdp(host) {
     rdp = mod;
 
     const r = stage.getBoundingClientRect();
-    const width = Math.max(640, Math.round(r.width || 1280));
-    const height = Math.max(480, Math.round(r.height || 800));
+    const width = alignW(r.width || 1280);
+    const height = alignH(r.height || 800);
     canvas.width = width;
     canvas.height = height;
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
@@ -228,6 +234,7 @@ function openRdp(host) {
           password: sess.password || '',
           ...(sess.domain ? { domain: sess.domain } : {}),
         })))
+        .extension(rdp.displayControl(true))
         .extension(rdp.keyboardLayout(0x040c));
 
       session = await builder.connect();
