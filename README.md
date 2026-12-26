@@ -30,7 +30,7 @@ Conçue pour un usage personnel ou homelab (**un seul compte administrateur**), 
 ## Fonctionnalités
 
 - **Terminaux & connexions SSH** — Un onglet par serveur, vue côte à côte pour comparer deux machines, reprise automatique de votre session après un rechargement de page ou une courte coupure réseau (2 min), recherche dans l'historique (`Ctrl+Maj+F`) et commandes rapides enregistrées multi-serveurs.
-- **Bureau distant RDP (optionnel, IronRDP)** — Désactivé par défaut (aucune image téléchargée, 0 ressource consommée). Une fois activé, ouvre vos bureaux Windows directement dans un onglet CometSSH en **un clic**, en **WebAssembly** (sans iframe ni logo tiers), avec clavier AZERTY, redimensionnement dynamique en plein écran et persistance après `F5`.
+- **Bureau distant RDP natif (IronRDP + RDCleanPath intégré)** — Aucun conteneur externe, **0 Mo consommé au repos** (le module WebAssembly est servi à la demande). Ouvre vos bureaux Windows directement dans un onglet CometSSH en **un clic** (sans iframe ni logo tiers), avec clavier AZERTY, redimensionnement dynamique en plein écran et persistance après `F5`.
 - **Clé SSH dédiée en un clic** — CometSSH génère sa propre clé de connexion (ou utilise votre mot de passe / clé existante), sans configuration manuelle compliquée.
 - **Explorateur de fichiers (SFTP) & éditeur** — Parcourez vos dossiers, triez et recherchez (`Ctrl+F`) dans un répertoire ou sur tout le serveur, compressez/extrayez des archives `.zip` et `.tar.gz`, et modifiez vos fichiers de configuration avec coloration syntaxique (YAML, Nginx, JSON, shell…).
 - **Tableau de bord & surveillance** — Suivi en direct de la santé de vos serveurs Linux (CPU, RAM, disque, swap, temps d'activité) et analyse des journaux de sécurité en lecture seule (tentatives d'intrusion, balayages, état `fail2ban`, mises à jour système en attente).
@@ -109,29 +109,17 @@ Tout se règle dans `.env` (modèle : [`.env.example`](.env.example)). Une fois 
 | `TRUST_PROXY` | *(vide)* | IP ou plage du reverse proxy s'il est sur une autre machine (pour identifier correctement les visiteurs) |
 | `SSH_ALLOW` | *(vide)* | Liste d'IP, plages ou domaines autorisés en SSH (ex. `192.168.1.0/24, vps.exemple.net`) |
 | `CONTAINER_NAME` | `cometssh` | Nom du conteneur (utile si vous lancez plusieurs instances sur la même machine) |
-| `RDP_GATEWAY_URL` | *(vide)* | URL interne de la passerelle IronRDP optionnelle (ex. `http://rdp-gateway:7171`). Vide = RDP désactivé |
-| `RDP_GATEWAY_USER` | *(vide)* | Utilisateur interne partagé entre CometSSH et le conteneur `rdp-gateway` (ex. `cometssh`) |
-| `RDP_GATEWAY_PASS` | *(vide)* | Mot de passe interne aléatoire partagé entre CometSSH et `rdp-gateway` |
 | `APP_PASSWORD` | *(vide)* | Ancien mode par mot de passe unique (sans compte administrateur) |
 
-## Bureau distant RDP (optionnel)
+## Bureau distant RDP (natif, 0 conteneur externe)
 
-Par défaut, le service `rdp-gateway` (`devolutions/devolutions-gateway:2027.1.0`) est placé sous le profil Docker `rdp` : **un `docker compose up -d` standard ne le télécharge pas et ne le lance pas**.
+CometSSH embarque son propre **relais RDCleanPath natif** directement dans le serveur Node.js : **aucun conteneur supplémentaire, aucune variable d'environnement à ajouter, et 0 Mo consommé au repos** (le binaire WebAssembly IronRDP n'est streamé vers le navigateur qu'à l'ouverture d'un onglet RDP).
 
-Pour l'activer :
-1. Ajoutez dans votre `.env` :
-   ```bash
-   RDP_GATEWAY_URL=http://rdp-gateway:7171
-   RDP_GATEWAY_USER=cometssh
-   RDP_GATEWAY_PASS=<mot-de-passe-aleatoire-long>
-   ```
-2. Démarrez avec le profil `rdp` :
-   ```bash
-   docker compose --profile rdp up -d
-   ```
-3. Dans CometSSH, cliquez sur **`+` › Bureau RDP** pour créer une fiche dédiée.
+Pour l'utiliser :
+1. Dans CometSSH, cliquez sur **`+` › Bureau RDP** pour créer une fiche dédiée (adresse, port `3389`, identifiants).
+2. Cliquez sur la fiche pour ouvrir votre bureau Windows en un clic.
 
-**Sécurité :** aucun port de `rdp-gateway` (`7171` / `8181`) n'est exposé sur l'hôte. Seul l'upgrade WebSocket `/jet/rdp` est relayé par CometSSH après vérification de la session, de l'origine (`sameOrigin`) et des règles `SSH_ALLOW` / adresses interdites (`resolveTarget`). Note : le protocole CredSSP étant négocié directement en WebAssembly par le navigateur, le mot de passe RDP de la fiche est transmis au client authentifié lors de l'ouverture de la session (avec `Cache-Control: no-store`).
+**Sécurité :** aucun port supplémentaire n'est exposé. Chaque ouverture de session émet un jeton aléatoire à usage unique (valide 60 s, lié à votre session), et le relais `/jet/rdp` vérifie l'authentification, l'origine (`sameOrigin`) ainsi que les règles `SSH_ALLOW` / adresses interdites (`resolveTarget`) avant d'établir le tunnel TCP + TLS vers le serveur RDP. Note : le protocole CredSSP étant négocié directement en WebAssembly par le navigateur, le mot de passe RDP de la fiche est transmis au client authentifié lors de l'ouverture de la session (avec `Cache-Control: no-store`).
 
 ## Accès réseau
 
@@ -168,4 +156,4 @@ En **HTTPS**, CometSSH peut s'installer comme une application sur votre ordinate
 
 [MIT](LICENSE) — © 2026 zarev.
 
-*La fonctionnalité RDP optionnelle s'appuie sur [`@devolutions/iron-remote-desktop-rdp`](https://github.com/Devolutions/IronRDP) et [`devolutions-gateway`](https://github.com/Devolutions/devolutions-gateway) (double licence `MIT OR Apache-2.0`).*
+*La fonctionnalité RDP native s'appuie côté client sur [`@devolutions/iron-remote-desktop-rdp`](https://github.com/Devolutions/IronRDP) (double licence `MIT OR Apache-2.0`).*
