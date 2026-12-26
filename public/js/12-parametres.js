@@ -1281,13 +1281,19 @@ function openSettings(id = settingsSection) {
     showSection(SETTINGS[(i + d + n) % n].id); links.querySelector('[aria-selected=true]').focus();
   };
   showSection(id);
-  openPage($('#settingsDialog'));
+  const dlg = $('#settingsDialog');
+  openPage(dlg);
+  try { sessionStorage.setItem('bastion.page', 'settings:' + settingsSection); } catch {}
+  dlg.addEventListener('close', () => {
+    if (!dashUnloading) { try { if ((sessionStorage.getItem('bastion.page') || '').startsWith('settings:')) sessionStorage.removeItem('bastion.page'); } catch {} }
+  }, { once: true });
   links.querySelector('[aria-selected=true]')?.focus();
 }
 let savedTimer = 0;
 function showSection(id) {
   const sec = SETTINGS.find(x => x.id === id) || SETTINGS[0];
   settingsSection = sec.id;
+  if ($('#settingsDialog').open) { try { sessionStorage.setItem('bastion.page', 'settings:' + sec.id); } catch {} }
   for (const b of $('#setLinks').querySelectorAll('.set-link')) {
     const on = b.dataset.id === sec.id;
     b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1;

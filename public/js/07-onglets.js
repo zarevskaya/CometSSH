@@ -37,11 +37,12 @@ addEventListener('pagehide', () => { if (layoutTimer && !restoring) { clearTimeo
 async function restoreLayout() {
   if (tabs.length) return;
   let saved; try { saved = JSON.parse(sessionStorage.getItem(LAYOUT) || (reopenTabs && localStorage.getItem(LAYOUT_KEPT)) || 'null'); } catch {}
-  const reopenDash = (() => { try { return sessionStorage.getItem('bastion.page') === 'stats'; } catch { return false; } })();
-  if (saved?.v !== 1 || !Array.isArray(saved.items)) {
-    if (reopenDash && typeof openStats === 'function') openStats();
-    return;
-  }
+  const reopenPage = (() => { try { return sessionStorage.getItem('bastion.page') || ''; } catch { return ''; } })();
+  const applyReopenPage = () => {
+    if (reopenPage === 'stats' && typeof openStats === 'function') openStats();
+    else if (reopenPage.startsWith('settings:') && typeof openSettings === 'function') openSettings(reopenPage.slice(9));
+  };
+  if (saved?.v !== 1 || !Array.isArray(saved.items)) { applyReopenPage(); return; }
   restoring = true;
   const made = [];
   try {
@@ -62,7 +63,7 @@ async function restoreLayout() {
   const want = made[saved.active] || tabs.at(-1);
   if (want) select(want);
   saveLayout();
-  if (reopenDash && typeof openStats === 'function') openStats();
+  applyReopenPage();
 }
 // Déconnexion : l'onglet du navigateur oublie sa disposition ; celle gardée pour la prochaine ouverture reste (si le réglage est actif).
 const forgetLayout = () => { try { sessionStorage.removeItem(LAYOUT); sessionStorage.removeItem('bastion.page'); sessionStorage.removeItem('bastion.hist'); } catch {} };
