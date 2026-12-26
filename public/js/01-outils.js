@@ -104,14 +104,11 @@ function setAntiCoil(on) {
   dispatchEvent(new Event('motionchange'));
   return v;
 }
-// Met en pause les animations CSS et canvas quand l'onglet est caché ou la fenêtre inactive (évite la charge GPU continue).
-let pageFocused = document.hasFocus();
+// Met en pause les animations CSS et canvas uniquement quand l'onglet est caché (et jamais simplement lors d'un blur fenêtre).
 function syncPageIdle() {
-  document.documentElement.classList.toggle('page-idle', document.hidden || !pageFocused);
+  document.documentElement.classList.toggle('page-idle', document.hidden);
   dispatchEvent(new Event('pageidlechange'));
 }
-addEventListener('blur', () => { pageFocused = false; syncPageIdle(); });
-addEventListener('focus', () => { pageFocused = true; syncPageIdle(); });
 document.addEventListener('visibilitychange', syncPageIdle);
 syncPageIdle();
 const sub = h => `${h.username}@${h.address}${h.port !== 22 ? ':' + h.port : ''}`;

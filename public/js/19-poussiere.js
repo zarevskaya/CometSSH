@@ -7,7 +7,7 @@ var dust = (() => {   // var : 03-theme.js le teste (typeof) avant sa création,
   const back = $('#backdrop'), canvas = el('canvas', { className: 'fx', ariaHidden: 'true' });
   back.append(canvas);
   const html = document.documentElement;
-  const seen = () => !$('#app').hidden && !document.querySelector('dialog.page[open]') && (!$('#empty').hidden || html.classList.contains('glass'));
+  const seen = () => !$('#app').hidden && (!$('#empty').hidden || html.classList.contains('glass'));
   const fx = makeFx(canvas, { light: true, box: back, allowed: seen, fps: 15 });
   let shown = false;
   function update() {
