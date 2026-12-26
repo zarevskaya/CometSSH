@@ -1252,14 +1252,16 @@ const SETTINGS = [
 
       // Animations : choix propre à cet appareil
       body.append(progressGroup(saved));
-      const motionNote = motionQuery.matches
-        ? el('div', { className: 'note warn' }, icon('info'), el('span', { textContent: 'Cet appareil demande de réduire les animations (réglage d’accessibilité, ou économiseur de batterie). Avec « Suivre l’appareil », les animations restent immobiles.' }))
-        : el('div', { className: 'note' }, icon('info'), el('span', { textContent: 'Cet appareil ne demande pas de réduire les animations : elles sont actives, quel que soit le choix.' }));
+      const motionNote = motionOff()
+        ? el('div', { className: 'note' }, icon('info'), el('span', { textContent: 'Animations désactivées sur cet appareil : fond fixe et effets coupés (idéal pour éviter toute charge GPU ou grésillement audio).' }))
+        : motionQuery.matches
+          ? el('div', { className: 'note warn' }, icon('info'), el('span', { textContent: 'Cet appareil demande de réduire les animations (réglage d’accessibilité, ou économiseur de batterie). Avec « Suivre l’appareil », les animations restent immobiles.' }))
+          : el('div', { className: 'note' }, icon('info'), el('span', { textContent: 'Cet appareil ne demande pas de réduire les animations : elles sont actives avec « Suivre l’appareil » ou « Toujours ».' }));
       body.append(el('div', { className: 'set-group' },
         el('div', { className: 'set-row-head' }, el('h3', { textContent: 'Animations' }),
           el('p', { textContent: 'Choix gardé sur cet appareil seulement : vos autres appareils ne changent pas.' })),
-        choice('Sur cet appareil', '« Toujours » anime l’application même si l’appareil demande de réduire les animations.',
-          [['auto', 'Suivre l’appareil'], ['always', 'Toujours']], motionAlways() ? 'always' : 'auto', v => { setMotion(v); saved(Promise.resolve(true)); }),
+        choice('Sur cet appareil', '« Désactivées » fige le fond et coupe tous les effets en continu sur cet appareil.',
+          [['auto', 'Suivre l’appareil'], ['always', 'Toujours'], ['off', 'Désactivées']], motionMode(), v => { setMotion(v); saved(Promise.resolve(true)); showSection('appearance'); }),
         motionNote));
     } },
   { id: 'device', group: 'Système', icon: 'monitor', label: 'Cet appareil', desc: 'CometSSH en application sur cet appareil, et ce que ce navigateur garde en mémoire.', render: renderDevice },

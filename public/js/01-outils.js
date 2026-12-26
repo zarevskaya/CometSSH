@@ -28,17 +28,33 @@ const store = {
   set(k, v) { try { localStorage.setItem('bastion.' + k, JSON.stringify(v)); } catch {} },
 };
 /* Animations : l'appareil peut demander de les réduire (prefers-reduced-motion : accessibilité, souvent aussi l'économiseur
-   de batterie sur Android). CometSSH suit ce choix, sauf « Toujours » choisi sur cet appareil (Paramètres › Apparence),
-   gardé dans le navigateur : il vaut dès la page de connexion. */
+   de batterie sur Android). CometSSH suit ce choix, sauf « Toujours » ou « Désactivées » choisi sur cet appareil
+   (Paramètres › Apparence), gardé dans le navigateur : il vaut dès la page de connexion. */
 const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
-const motionAlways = () => store.get('motion', 'auto') === 'always';
-const reducedMotion = () => motionQuery.matches && !motionAlways();
-document.documentElement.classList.toggle('motion-always', motionAlways());
+const motionMode = () => { const v = store.get('motion', 'auto'); return v === 'always' || v === 'off' ? v : 'auto'; };
+const motionAlways = () => motionMode() === 'always';
+const motionOff = () => motionMode() === 'off';
+const reducedMotion = () => motionOff() || (motionQuery.matches && !motionAlways());
+function applyMotionClass() {
+  document.documentElement.classList.toggle('motion-always', motionAlways());
+  document.documentElement.classList.toggle('motion-off', motionOff());
+}
+applyMotionClass();
 function setMotion(v) {
-  store.set('motion', v);
-  document.documentElement.classList.toggle('motion-always', v === 'always');
+  store.set('motion', v === 'always' || v === 'off' ? v : 'auto');
+  applyMotionClass();
   dispatchEvent(new Event('motionchange'));
 }
+// Met en pause les animations CSS et canvas quand l'onglet est caché ou la fenêtre inactive (évite la charge GPU continue).
+let pageFocused = document.hasFocus();
+function syncPageIdle() {
+  document.documentElement.classList.toggle('page-idle', document.hidden || !pageFocused);
+  dispatchEvent(new Event('pageidlechange'));
+}
+addEventListener('blur', () => { pageFocused = false; syncPageIdle(); });
+addEventListener('focus', () => { pageFocused = true; syncPageIdle(); });
+document.addEventListener('visibilitychange', syncPageIdle);
+syncPageIdle();
 const sub = h => `${h.username}@${h.address}${h.port !== 22 ? ':' + h.port : ''}`;
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 

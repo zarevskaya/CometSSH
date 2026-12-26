@@ -7,8 +7,8 @@ var dust = (() => {   // var : 03-theme.js le teste (typeof) avant sa création,
   const back = $('#backdrop'), canvas = el('canvas', { className: 'fx', ariaHidden: 'true' });
   back.append(canvas);
   const html = document.documentElement;
-  const seen = () => !$('#app').hidden && (!$('#empty').hidden || html.classList.contains('glass'));
-  const fx = makeFx(canvas, { light: true, box: back, allowed: seen, fps: 30 });
+  const seen = () => !$('#app').hidden && !document.querySelector('dialog.page[open]') && (!$('#empty').hidden || html.classList.contains('glass'));
+  const fx = makeFx(canvas, { light: true, box: back, allowed: seen, fps: 15 });
   let shown = false;
   function update() {
     const app = !$('#app').hidden;
@@ -16,13 +16,14 @@ var dust = (() => {   // var : 03-theme.js le teste (typeof) avant sa création,
     shown = app;
     fx.sync();
   }
-  // L'accueil apparaît ou disparaît (onglet ouvert ou fermé, connexion), la transparence ou la couleur change.
+  // L'accueil apparaît ou disparaît (onglet ouvert ou fermé, connexion), un dialogue plein écran s'ouvre, la transparence ou la couleur change.
   const watch = new MutationObserver(muts => { if (muts.some(m => m.attributeName === 'data-accent')) fx.retint(); update(); });
   watch.observe($('#empty'), { attributes: true, attributeFilter: ['hidden'] });
   watch.observe($('#app'), { attributes: true, attributeFilter: ['hidden'] });
   watch.observe(html, { attributes: true, attributeFilter: ['class', 'data-accent'] });
+  for (const d of document.querySelectorAll('dialog.page')) watch.observe(d, { attributes: true, attributeFilter: ['open'] });
   new ResizeObserver(() => { if (shown) fx.resize(); }).observe(back);
-  document.addEventListener('visibilitychange', update);
+  addEventListener('pageidlechange', update);
   motionQuery.addEventListener?.('change', update);
   addEventListener('motionchange', update);
   return { update, retint: fx.retint, setScene: () => { fx.setScene(); update(); } };

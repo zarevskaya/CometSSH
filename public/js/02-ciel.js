@@ -140,11 +140,11 @@ const FX = {
     const L = o.light, fs = L ? 13 : 15, colW = Math.round(fs * 1.35), CH = '0123456789abcdef$#{}[]<>/|=+-*:;~';
     const pick = () => CH[Math.random() * CH.length | 0];
     const col = x => ({ x, y: -Math.random() * h, sp: rnd(L ? .03 : .05, L ? .07 : .12), len: Math.round(rnd(8, 22)), chars: Array.from({ length: 24 }, pick) });
-    const cols = [];
+    const cols = [], font = `${fs}px ${getComputedStyle(document.body).getPropertyValue('--mono') || 'monospace'}`;
     for (let x = colW / 2; x < w; x += colW) if (!L || Math.random() < .45) cols.push(col(x));
     return { draw(ctx, t, dt) {
       const pal = o.pal, A = L ? .32 : .6;
-      ctx.font = `${fs}px ${getComputedStyle(document.body).getPropertyValue('--mono') || 'monospace'}`; ctx.textAlign = 'center';
+      ctx.font = font; ctx.textAlign = 'center';
       for (const c of cols) {
         c.y += c.sp * dt;
         if (c.y - c.len * fs > h) Object.assign(c, col(c.x), { y: -rnd(0, h * .4) });
@@ -268,45 +268,52 @@ const FX = {
 
 /* Moteur : dessine la scène choisie dans un canvas, à la taille de box.
    allowed() : la scène doit-elle bouger maintenant ? Sinon une image fixe reste affichée.
-   fps : limite d'images par seconde (0 = celle de l'écran). */
-function makeFx(canvas, { light, box = canvas, allowed, glow = () => true, fps = 0, sceneOf = () => fxChoice }) {
+   fps : limite d'images par seconde (cadencé par setTimeout + rAF pour laisser le GPU au repos entre deux images). */
+function makeFx(canvas, { light, box = canvas, allowed, glow = () => true, fps = 20, sceneOf = () => fxChoice }) {
   const ctx = canvas.getContext('2d'), o = { light, glow, pal: fxPalette() };
-  let w = 0, h = 0, scene = null, raf = 0, last = 0, running = false;
+  let w = 0, h = 0, scene = null, raf = 0, timer = 0, last = 0, running = false;
   function build() { const id = sceneOf(); scene = id === 'aucune' || !FX[id] ? null : FX[id](w, h, o); }
   function paint(t, dt) { ctx.clearRect(0, 0, w, h); scene?.draw(ctx, t, dt); }
   function resize() {
     o.pal = fxPalette();
-    const dpr = Math.min(devicePixelRatio || 1, 2);
+    // Résolution 1x pour les fonds décoratifs : divise par 4 la charge GPU sur écrans HiDPI.
+    const dpr = 1;
     w = box.clientWidth; h = box.clientHeight;
     if (!w || !h) return;
     canvas.width = w * dpr; canvas.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     build(); paint(performance.now(), 0);
   }
-  function frame(t) {
-    raf = requestAnimationFrame(frame);
-    if (fps && t - last < 1000 / fps - 3) return;
-    paint(t, Math.min(50, t - last)); last = t;
+  function schedule() {
+    if (!running) return;
+    const delay = fps ? Math.max(16, Math.round(1000 / fps)) : 50;
+    timer = setTimeout(() => { timer = 0; if (running) raf = requestAnimationFrame(frame); }, delay);
   }
+  function frame(t) {
+    raf = 0;
+    if (!running) return;
+    paint(t, Math.min(80, Math.max(0, t - last))); last = t;
+    schedule();
+  }
+  const stop = () => { running = false; clearTimeout(timer); timer = 0; cancelAnimationFrame(raf); raf = 0; };
   function sync() {
     canvas.hidden = sceneOf() === 'aucune';
-    const on = !!scene && allowed() && !reducedMotion() && !document.hidden;
-    if (on && !running) { running = true; last = performance.now(); raf = requestAnimationFrame(frame); }
-    else if (!on && running) { running = false; cancelAnimationFrame(raf); }
+    const on = !!scene && allowed() && !reducedMotion() && !document.hidden && pageFocused;
+    if (on && !running) { running = true; last = performance.now(); schedule(); }
+    else if (!on && running) stop();
   }
   // Nouvelle couleur : la scène garde ses éléments, seule la palette change.
   const retint = () => { o.pal = fxPalette(); if (!running && scene) paint(performance.now(), 0); };
   const setScene = () => { build(); if (w) paint(performance.now(), 0); sync(); };
-  const stop = () => { running = false; cancelAnimationFrame(raf); };
   return { resize, sync, retint, setScene, stop };
 }
 
 /* ---------- Page de connexion et assistant : version pleine ---------- */
 const sky = (() => {
   const visible = () => !$('#space').hidden;
-  const fx = makeFx($('#sky'), { light: false, allowed: visible, glow: () => !document.documentElement.classList.contains('no-glow-login'), sceneOf: loginFxEffective });
+  const fx = makeFx($('#sky'), { light: false, fps: 20, allowed: visible, glow: () => !document.documentElement.classList.contains('no-glow-login'), sceneOf: loginFxEffective });
   addEventListener('resize', () => { if (visible()) fx.resize(); });
-  document.addEventListener('visibilitychange', fx.sync);
+  addEventListener('pageidlechange', fx.sync);
   // Choix « Animations » changé (Paramètres › Apparence) : on lance ou on fige.
   addEventListener('motionchange', () => { if (visible()) fx.sync(); });
   return { start: () => { fx.resize(); fx.sync(); }, stop: fx.stop, retint: fx.retint, setScene: fx.setScene };
