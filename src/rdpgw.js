@@ -97,12 +97,12 @@ function decodeRequest(buf) {
   return req;
 }
 
-function encodeResponse({ x224Confirm, certChain, serverAddr }) {
+function encodeResponse({ x224Confirm, certChain }) {
+  // Champs strictement compatibles avec toutes les versions d'ironrdp-rdcleanpath (v0.9.0+ rejette les champs optionnels inconnus en fin de SEQUENCE).
   const fields = [
     derExplicit(0, derInt(VERSION_1)),
     derExplicit(6, derOctet(x224Confirm)),
     derExplicit(7, derSeq(certChain.map(derOctet))),
-    derExplicit(8, derUtf8(serverAddr)),
   ];
   return derSeq(fields);
 }
@@ -311,7 +311,7 @@ function handleClient(ws, sid) {
         if (ws.readyState === WebSocket.OPEN) ws.send(chunk, { binary: true });
       });
 
-      const resp = encodeResponse({ x224Confirm, certChain, serverAddr: tok.destination });
+      const resp = encodeResponse({ x224Confirm, certChain });
       state = 'relay';
       ws.send(resp, { binary: true });
     } catch {
