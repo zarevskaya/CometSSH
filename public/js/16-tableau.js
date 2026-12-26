@@ -6,8 +6,18 @@ const dash = {
   data: null,                                   // /api/stats
   m: new Map(),                                 // hostId → { data, error, at, busy, next }
   sec: new Map(),                               // hostId → { data, error, busy }
-  hist: new Map(),                              // hostId → [cpu…] (36 points = 3 min), gardé d'une ouverture à l'autre
+  hist: new Map(),                              // hostId → [cpu…] (36 points = 3 min), gardé en sessionStorage
 };
+const DASH_HIST_KEY = 'bastion.hist', DASH_PAGE_KEY = 'bastion.page';
+try {
+  const savedHist = JSON.parse(sessionStorage.getItem(DASH_HIST_KEY) || '{}');
+  for (const [k, v] of Object.entries(savedHist)) if (Array.isArray(v)) dash.hist.set(k, v.slice(-36));
+} catch {}
+function saveDashHist() {
+  try { sessionStorage.setItem(DASH_HIST_KEY, JSON.stringify(Object.fromEntries(dash.hist))); } catch {}
+}
+let dashUnloading = false;
+addEventListener('pagehide', () => { dashUnloading = true; });
 const ST_EVERY = 5000, ST_RETRY = 30000, ST_POINTS = 36;
 
 /* Formats */
@@ -120,7 +130,11 @@ async function openStats() {
   openPage(d);
   dash.open = true;
   dash.els = null;
-  d.addEventListener('close', () => { dash.open = false; clearTimeout(dash.timer); $('#stTip').hidden = true; }, { once: true });
+  try { sessionStorage.setItem(DASH_PAGE_KEY, 'stats'); } catch {}
+  d.addEventListener('close', () => {
+    dash.open = false; clearTimeout(dash.timer); $('#stTip').hidden = true;
+    if (!dashUnloading) { try { sessionStorage.removeItem(DASH_PAGE_KEY); } catch {} }
+  }, { once: true });
   paintStats();
   await refreshStats(true);
 }
@@ -141,7 +155,7 @@ async function refreshStats(first) {
     try {
       const data = await api(`/api/stats/host/${h.id}?passive=1`);
       const hist = dash.hist.get(h.id) || [];
-      if (data.linux) { hist.push(data.cpu); if (hist.length > ST_POINTS) hist.shift(); dash.hist.set(h.id, hist); }
+      if (data.linux) { hist.push(data.cpu); if (hist.length > ST_POINTS) hist.shift(); dash.hist.set(h.id, hist); saveDashHist(); }
       dash.m.set(h.id, { data, at: Date.now(), next: Date.now() + ST_EVERY - 500 });
     } catch (err) {
       dash.m.set(h.id, { ...cur, data: null, error: friendly(err.message), at: Date.now(), next: Date.now() + ST_RETRY });

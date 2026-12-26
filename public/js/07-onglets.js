@@ -37,7 +37,11 @@ addEventListener('pagehide', () => { if (layoutTimer && !restoring) { clearTimeo
 async function restoreLayout() {
   if (tabs.length) return;
   let saved; try { saved = JSON.parse(sessionStorage.getItem(LAYOUT) || (reopenTabs && localStorage.getItem(LAYOUT_KEPT)) || 'null'); } catch {}
-  if (saved?.v !== 1 || !Array.isArray(saved.items)) return;
+  const reopenDash = (() => { try { return sessionStorage.getItem('bastion.page') === 'stats'; } catch { return false; } })();
+  if (saved?.v !== 1 || !Array.isArray(saved.items)) {
+    if (reopenDash && typeof openStats === 'function') openStats();
+    return;
+  }
   restoring = true;
   const made = [];
   try {
@@ -58,9 +62,10 @@ async function restoreLayout() {
   const want = made[saved.active] || tabs.at(-1);
   if (want) select(want);
   saveLayout();
+  if (reopenDash && typeof openStats === 'function') openStats();
 }
 // Déconnexion : l'onglet du navigateur oublie sa disposition ; celle gardée pour la prochaine ouverture reste (si le réglage est actif).
-const forgetLayout = () => { try { sessionStorage.removeItem(LAYOUT); } catch {} };
+const forgetLayout = () => { try { sessionStorage.removeItem(LAYOUT); sessionStorage.removeItem('bastion.page'); sessionStorage.removeItem('bastion.hist'); } catch {} };
 const forgetKeptLayout = () => { try { localStorage.removeItem(LAYOUT_KEPT); } catch {} };
 // « En quittant : tout fermer » : la page prévient le serveur en partant ; un rechargement annule la fermeture.
 addEventListener('pagehide', () => {
