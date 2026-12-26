@@ -379,19 +379,21 @@ function howTo(key) {
     intro: 'Des robots essaient des mots de passe sur le SSH de ce serveur. C’est courant dès qu’un port SSH est joignable depuis Internet ; le risque vient d’un mot de passe faible.',
     check: ['Les adresses viennent-elles d’Internet ou de votre réseau ? (liste « D’où viennent-elles » ci-dessous). Une adresse locale qui insiste mérite qu’on cherche l’appareil.',
       'Le port 22 de ce serveur est-il redirigé depuis votre box ? Si oui, c’est la cause : passez plutôt par un VPN.'],
-    cmds: [['Réglages SSH actuels', "sudo sshd -T | grep -Ei '^(passwordauthentication|permitrootlogin|port) '"]],
-    bad: ['Installez fail2ban : il bloque une adresse après quelques échecs.',
-      'Puis, une fois votre clé SSH en place et testée, interdisez les mots de passe et la connexion directe de root. Gardez une session ouverte pendant le changement. Le fichier commence par 00 pour passer avant les réglages déjà présents (SSH garde la première valeur lue).'],
-    badCmds: [['Installer fail2ban', 'sudo apt install -y fail2ban'],
-      ['Clés seulement, pas de root', "printf 'PasswordAuthentication no\\nPermitRootLogin no\\n' | sudo tee /etc/ssh/sshd_config.d/00-durcissement.conf && sudo systemctl reload ssh"]],
+    cmds: [['Réglages SSH actuels (lecture seule)', "sudo sshd -T | grep -Ei '^(passwordauthentication|permitrootlogin|port) '"]],
+    bad: ['1. Protéger contre les essais répétés : fail2ban bannit temporairement une adresse IP après plusieurs mots de passe refusés (attention : peut aussi bloquer votre propre IP en cas d’erreurs répétées).',
+      '2. ⚠️ ATTENTION (risque de vous enfermer dehors) : ne désactivez les mots de passe et le compte root que si vous avez DÉJÀ un utilisateur normal avec sudo ET une clé SSH qui fonctionne. Gardez cet onglet ouvert, testez la connexion par clé dans un second onglet, et seulement ensuite fermez celui-ci. Le fichier commence par 00 pour passer avant les autres réglages (SSH garde la première valeur lue).'],
+    badCmds: [['Installer fail2ban (Debian/Ubuntu)', 'sudo apt install -y fail2ban && sudo systemctl enable --now fail2ban'],
+      ['Vérifier les clés autorisées (avant de couper les mots de passe)', 'cat ~/.ssh/authorized_keys'],
+      ['⚠️ Clés seulement, pas de root (après test d’une clé)', "printf 'PasswordAuthentication no\\nPermitRootLogin no\\n' | sudo tee /etc/ssh/sshd_config.d/00-durcissement.conf && sudo sshd -t && (sudo systemctl reload ssh || sudo systemctl reload sshd)"]],
   };
   if (kind === 'root') return {
     intro: `Le compte root s’est connecté depuis Internet (${arg}). Si c’est vous, rien d’anormal, mais root ne devrait pas pouvoir entrer directement.`,
     check: ['Était-ce vous, depuis cette adresse ?'],
     cmds: SAFE_IP.test(arg) ? [['Connexions récentes de root', 'last -i root | head -20']] : [],
-    bad: ['Si ce n’est pas vous : changez le mot de passe de root et videz ses clés inconnues. Dans tous les cas, connectez-vous plutôt avec un utilisateur normal puis sudo, et interdisez root en SSH.'],
+    bad: ['Si ce n’est pas vous : changez le mot de passe de root et vérifiez ses clés autorisées.',
+      '⚠️ ATTENTION (risque de vous enfermer dehors) : avant d’interdire la connexion SSH de root, vérifiez qu’un autre compte utilisateur avec sudo fonctionne bien dans un second onglet.'],
     badCmds: [['Changer le mot de passe de root', 'sudo passwd root'], ['Voir les clés de root', 'sudo cat /root/.ssh/authorized_keys'],
-      ['Interdire root en SSH', "echo 'PermitRootLogin no' | sudo tee /etc/ssh/sshd_config.d/00-root.conf && sudo systemctl reload ssh"]],
+      ['⚠️ Interdire root en SSH (après test d’un compte sudo)', "echo 'PermitRootLogin no' | sudo tee /etc/ssh/sshd_config.d/00-root.conf && sudo sshd -t && (sudo systemctl reload ssh || sudo systemctl reload sshd)"]],
   };
   if (kind === 'scan') return {
     intro: 'Une adresse a essayé beaucoup de ports différents : quelqu’un cherche ce qui est ouvert. Le pare-feu les a bloqués, c’est pour cela que vous le voyez.',
