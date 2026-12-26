@@ -144,6 +144,14 @@ const sftpGlassNow = () => {
   const v = store.get('sftpGlass', null);
   return Number.isInteger(v) && v >= 0 && v <= 100 ? v : glassNow();
 };
+const sshAnimNow = () => {
+  const v = store.get('sshAnim', null);
+  return v === null ? sshGlassNow() > 0 : v === true;
+};
+const sftpAnimNow = () => {
+  const v = store.get('sftpAnim', null);
+  return v === null ? sftpGlassNow() > 0 : v === true;
+};
 const termBgNow = () => {
   const v = store.get('termBg', 'neutre');
   return TERM_BGS.some(([k]) => k === v) ? v : 'neutre';
@@ -188,6 +196,20 @@ function applySftpGlass(n) {
   root.dataset.sftpGlass = v > 0 ? '1' : '0';
   root.style.setProperty('--sftp-opq', (100 - v) + '%');
   store.set('sftpGlass', v);
+  return v;
+}
+function applySshAnim(on) {
+  const v = !!on;
+  document.documentElement.dataset.sshAnim = v ? '1' : '0';
+  store.set('sshAnim', v);
+  if (v && sshGlassNow() === 0) applySshGlass(25);
+  return v;
+}
+function applySftpAnim(on) {
+  const v = !!on;
+  document.documentElement.dataset.sftpAnim = v ? '1' : '0';
+  store.set('sftpAnim', v);
+  if (v && sftpGlassNow() === 0) applySftpGlass(25);
   return v;
 }
 function openBgPopover(anchor, cls, label, rows) {
@@ -240,6 +262,8 @@ applyTermBg(termBgNow());
 applySftpBg(sftpBgNow());
 applySshGlass(sshGlassNow());
 applySftpGlass(sftpGlassNow());
+document.documentElement.dataset.sshAnim = sshAnimNow() ? '1' : '0';
+document.documentElement.dataset.sftpAnim = sftpAnimNow() ? '1' : '0';
 // Transparence propre à la fenêtre de connexion (0 = opaque → 100 % = transparente sans flou, 85 % par défaut).
 const loginGlassNow = () => store.get('loginGlass', 85);
 function applyLoginGlass(n) {

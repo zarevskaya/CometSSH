@@ -7,7 +7,12 @@ var dust = (() => {   // var : 03-theme.js le teste (typeof) avant sa création,
   const back = $('#backdrop'), canvas = el('canvas', { className: 'fx', ariaHidden: 'true' });
   back.append(canvas);
   const html = document.documentElement;
-  const seen = () => !$('#app').hidden && (!$('#empty').hidden || html.classList.contains('glass'));
+  const seen = () => !$('#app').hidden && (
+    !$('#empty').hidden ||
+    html.classList.contains('glass') ||
+    (html.dataset.sshGlass === '1' && html.dataset.sshAnim !== '0') ||
+    (html.dataset.sftpGlass === '1' && html.dataset.sftpAnim !== '0')
+  );
   const fx = makeFx(canvas, { light: true, box: back, allowed: seen, fps: 15 });
   let shown = false;
   function update() {
@@ -20,7 +25,7 @@ var dust = (() => {   // var : 03-theme.js le teste (typeof) avant sa création,
   const watch = new MutationObserver(muts => { if (muts.some(m => m.attributeName === 'data-accent')) fx.retint(); update(); });
   watch.observe($('#empty'), { attributes: true, attributeFilter: ['hidden'] });
   watch.observe($('#app'), { attributes: true, attributeFilter: ['hidden'] });
-  watch.observe(html, { attributes: true, attributeFilter: ['class', 'data-accent'] });
+  watch.observe(html, { attributes: true, attributeFilter: ['class', 'data-accent', 'data-ssh-glass', 'data-sftp-glass', 'data-ssh-anim', 'data-sftp-anim'] });
   for (const d of document.querySelectorAll('dialog.page')) watch.observe(d, { attributes: true, attributeFilter: ['open'] });
   new ResizeObserver(() => { if (shown) fx.resize(); }).observe(back);
   addEventListener('pageidlechange', update);

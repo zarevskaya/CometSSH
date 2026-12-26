@@ -3,7 +3,7 @@ name: cometssh
 
 services:
   cometssh:
-    image: ghcr.io/zarevskaya/cometssh:0.10.0
+    image: ghcr.io/zarevskaya/cometssh:0.10.1
     # Pour construire l'image localement : décommentez la ligne suivante
     # build: .
     container_name: ${CONTAINER_NAME:-cometssh}   # deux installations sur la même machine : un nom différent dans le .env de l'une

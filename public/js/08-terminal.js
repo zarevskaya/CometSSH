@@ -72,7 +72,17 @@ function openTermBgMenu(anchor) {
   const range = el('input', { type: 'range', min: '0', max: '100', step: '5', value: String(curGlass), 'aria-label': 'Transparence du terminal SSH',
     oninput: e => { valEl.textContent = `${applySshGlass(e.target.value)} %`; } });
   const rows = [el('label', { className: 'bg-pop-row' }, el('span', { textContent: 'Fond SSH' }), sel)];
-  if (!antiCoil()) rows.push(el('label', { className: 'bg-pop-row' }, el('div', { className: 'bg-pop-lbl' }, el('span', { textContent: 'Transparence SSH' }), valEl), range));
+  if (!antiCoil()) {
+    rows.push(el('label', { className: 'bg-pop-row' }, el('div', { className: 'bg-pop-lbl' }, el('span', { textContent: 'Transparence SSH' }), valEl), range));
+    const animSw = el('input', { type: 'checkbox', className: 'switch', role: 'switch', checked: sshAnimNow(), 'aria-label': 'Animation de fond dans SSH',
+      onchange: () => {
+        applySshAnim(animSw.checked);
+        const g = sshGlassNow();
+        range.value = String(g);
+        valEl.textContent = `${g} %`;
+      } });
+    rows.push(el('label', { className: 'bg-pop-row bg-pop-toggle' }, el('span', { textContent: 'Animation de fond' }), animSw));
+  }
   openBgPopover(anchor, 'ssh-bg-pop', 'Apparence du terminal SSH', rows);
 }
 function open(h, cwd = '', { shell = null, label = null } = {}) {

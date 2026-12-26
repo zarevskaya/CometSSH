@@ -516,7 +516,17 @@ function openFiles(h, start = null) {
     const range = el('input', { type: 'range', min: '0', max: '100', step: '5', value: String(curGlass), 'aria-label': 'Transparence SFTP',
       oninput: e => { valEl.textContent = `${applySftpGlass(e.target.value)} %`; } });
     const rows = [el('label', { className: 'bg-pop-row' }, el('span', { textContent: 'Fond SFTP' }), sel)];
-    if (!antiCoil()) rows.push(el('label', { className: 'bg-pop-row' }, el('div', { className: 'bg-pop-lbl' }, el('span', { textContent: 'Transparence SFTP' }), valEl), range));
+    if (!antiCoil()) {
+      rows.push(el('label', { className: 'bg-pop-row' }, el('div', { className: 'bg-pop-lbl' }, el('span', { textContent: 'Transparence SFTP' }), valEl), range));
+      const animSw = el('input', { type: 'checkbox', className: 'switch', role: 'switch', checked: sftpAnimNow(), 'aria-label': 'Animation de fond dans SFTP',
+        onchange: () => {
+          applySftpAnim(animSw.checked);
+          const g = sftpGlassNow();
+          range.value = String(g);
+          valEl.textContent = `${g} %`;
+        } });
+      rows.push(el('label', { className: 'bg-pop-row bg-pop-toggle' }, el('span', { textContent: 'Animation de fond' }), animSw));
+    }
     openBgPopover(anchor, 'sftp-bg-pop', 'Fond et transparence SFTP', rows);
   };
 
