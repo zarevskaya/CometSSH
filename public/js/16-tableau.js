@@ -31,7 +31,9 @@ function tipFor(target, value, label) {
     tip.replaceChildren(el('strong', { textContent: value }), el('span', { textContent: label }));
     tip.hidden = false;
     const r = target.getBoundingClientRect(), d = $('#statsDialog').getBoundingClientRect();
-    tip.style.left = (r.left + r.width / 2 - d.left) + 'px';
+    const rawLeft = r.left + r.width / 2 - d.left;
+    const half = Math.max(40, tip.offsetWidth / 2);
+    tip.style.left = Math.max(half + 8, Math.min(d.width - half - 8, rawLeft)) + 'px';
     tip.style.top = (r.top - d.top) + 'px';
   };
   const hide = () => { tip.hidden = true; };
@@ -89,7 +91,9 @@ function spark(values) {
     const i = Math.max(0, Math.min(values.length - 1, Math.round(fx - (n - values.length))));
     const left = x(i) / W * 100;
     cross.hidden = tip.hidden = false;
-    cross.style.left = tip.style.left = left + '%';
+    cross.style.left = left + '%';
+    tip.style.left = left + '%';
+    tip.style.translate = left < 18 ? '0 0' : left > 82 ? '-100% 0' : '-50% 0';
     const agoSec = (values.length - 1 - i) * ST_EVERY / 1000;
     tip.replaceChildren(el('strong', { textContent: pct(values[i]) }), el('span', { textContent: agoSec ? `il y a ${agoSec} s` : 'maintenant' }));
   };
