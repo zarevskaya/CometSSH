@@ -97,12 +97,13 @@ function decodeRequest(buf) {
   return req;
 }
 
-function encodeResponse({ x224Confirm, certChain }) {
-  // Champs strictement compatibles avec toutes les versions d'ironrdp-rdcleanpath (v0.9.0+ rejette les champs optionnels inconnus en fin de SEQUENCE).
+function encodeResponse({ x224Confirm, certChain, serverAddr }) {
+  // Tag [8] est réservé (ocsp_response commenté dans ironrdp-rdcleanpath) : server_addr porte le tag EXPLICIT [9] (0xA9).
   const fields = [
     derExplicit(0, derInt(VERSION_1)),
     derExplicit(6, derOctet(x224Confirm)),
     derExplicit(7, derSeq(certChain.map(derOctet))),
+    derExplicit(9, derUtf8(serverAddr)),
   ];
   return derSeq(fields);
 }
@@ -311,7 +312,7 @@ function handleClient(ws, sid) {
         if (ws.readyState === WebSocket.OPEN) ws.send(chunk, { binary: true });
       });
 
-      const resp = encodeResponse({ x224Confirm, certChain });
+      const resp = encodeResponse({ x224Confirm, certChain, serverAddr: tok.destination });
       state = 'relay';
       ws.send(resp, { binary: true });
     } catch {
