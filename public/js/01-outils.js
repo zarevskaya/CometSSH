@@ -22,11 +22,56 @@ function iconBtn(name, label, onclick, cls = '') {
 }
 const button = (ico, label, onclick, cls = '') => el('button', { type: 'button', className: ('btn ' + cls).trim(), onclick }, ico && icon(ico), label);
 const busy = (b, on) => { b.classList.toggle('busy', on); b.disabled = on; };
-const store = {
-  // Préfixe « bastion. » gardé (ancien nom de l'application) : les préférences déjà enregistrées restent valables.
-  get(k, d) { try { return JSON.parse(localStorage.getItem('bastion.' + k)) ?? d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('bastion.' + k, JSON.stringify(v)); } catch {} },
-};
+const UI_STORE_KEY = 'cometssh.ui';
+const store = (() => {
+  let cache = null;
+  function load() {
+    if (cache) return cache;
+    try {
+      const raw = localStorage.getItem(UI_STORE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return (cache = parsed);
+      }
+      // Migration automatique depuis les anciennes clés « bastion.* » vers la clé unifiée « cometssh.ui ».
+      const migrated = {};
+      let found = false;
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key || !key.startsWith('bastion.')) continue;
+        const shortKey = key.slice('bastion.'.length);
+        if (shortKey.includes('.')) continue;
+        try { migrated[shortKey] = JSON.parse(localStorage.getItem(key)); found = true; } catch {}
+      }
+      cache = migrated;
+      if (found) localStorage.setItem(UI_STORE_KEY, JSON.stringify(cache));
+      return cache;
+    } catch { return (cache = {}); }
+  }
+  function persist() { try { localStorage.setItem(UI_STORE_KEY, JSON.stringify(cache || {})); } catch {} }
+  return {
+    get(k, d) {
+      const data = load();
+      if (Object.prototype.hasOwnProperty.call(data, k) && data[k] !== undefined && data[k] !== null) return data[k];
+      try {
+        const legacy = localStorage.getItem('bastion.' + k);
+        if (legacy !== null) {
+          const val = JSON.parse(legacy);
+          if (val !== null && val !== undefined) { data[k] = val; persist(); return val; }
+        }
+      } catch {}
+      return d;
+    },
+    set(k, v) { const data = load(); data[k] = v; persist(); },
+    clear(keep = {}) {
+      cache = { ...keep };
+      try {
+        for (const k of Object.keys(localStorage)) if (k.startsWith('bastion.') || k === UI_STORE_KEY) localStorage.removeItem(k);
+        if (Object.keys(cache).length) localStorage.setItem(UI_STORE_KEY, JSON.stringify(cache));
+      } catch {}
+    },
+  };
+})();
 /* Animations : l'appareil peut demander de les réduire (prefers-reduced-motion : accessibilité, souvent aussi l'économiseur
    de batterie sur Android). CometSSH suit ce choix, sauf « Toujours » ou « Désactivées » choisi sur cet appareil
    (Paramètres › Apparence), gardé dans le navigateur : il vaut dès la page de connexion. */

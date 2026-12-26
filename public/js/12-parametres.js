@@ -519,6 +519,7 @@ function restorePanel({ onDone } = {}) {
       if (what.settings && st?.theme) applyTheme(st.theme);
       if (what.settings && st?.loginTheme) applyLoginTheme(st.loginTheme);
       if (what.settings && st?.uiMode) applyMode(st.uiMode);
+      if (what.settings && st?.densite) applyDensity(st.densite);
       if (what.settings && st?.ambiance) { applyAmbiance(st.ambiance); }
       if (what.settings && st?.transparence !== undefined) applyGlass(st.transparence);
       if (what.settings && st?.transparenceConnexion !== undefined) applyLoginGlass(st.transparenceConnexion);
@@ -749,9 +750,8 @@ function lookStudio(saved) {
 /* ---------- Cet appareil : application installée, mémoire du navigateur ---------- */
 function renderDevice(body) {
   const clear = button('x', 'Effacer de cet appareil', () => {
-    const keep = { theme: currentTheme(), glow: glowNow(), ambiance: currentAmbiance(), glass: glassNow(), loginGlass: loginGlassNow(), anim: fxChoice };
-    try { for (const k of Object.keys(localStorage)) if (k.startsWith('bastion.')) localStorage.removeItem(k); } catch {}
-    store.set('theme', keep.theme); store.set('glow', keep.glow); store.set('ambiance', keep.ambiance); store.set('glass', keep.glass); store.set('loginGlass', keep.loginGlass); store.set('anim', keep.anim);   // la page de connexion garde sa couleur
+    const keep = { theme: currentTheme(), mode: uiMode, density: currentDensity(), glow: glowNow(), ambiance: currentAmbiance(), glass: glassNow(), loginGlass: loginGlassNow(), anim: fxChoice };
+    store.clear(keep);   // la page de connexion garde sa couleur et son mode
     toast('Effacé de cet appareil : vos réglages sur le serveur ne changent pas', 'ok');
   });
   body.append(appGroup(),
@@ -1092,25 +1092,29 @@ const SETTINGS = [
         quiet && el('div', { className: 'note ok' }, icon('info'),
           el('span', { textContent: 'Mode anti coil whine actif : seules les options statiques (sans charge GPU continue) sont affichées. Vos autres réglages sont conservés si vous le désactivez.' }))));
 
-      // Mode clair/sombre + bouton Réinitialiser
+      // Mode clair/sombre, densité + bouton Réinitialiser
       const resetBtn = button('refresh', 'Réinitialiser', () => {
-        const def = { theme: 'jade', uiMode: 'dark', ambiance: 'graphite', transparence: 0, animation: 'ciel', fondSombre: 30, fondFlou: 0,
+        const def = { theme: 'jade', uiMode: 'dark', densite: 'comfortable', ambiance: 'graphite', transparence: 0, animation: 'ciel', fondSombre: 30, fondFlou: 0,
           loginTheme: 'meme', loginAnimation: 'meme', transparenceConnexion: 85, loginFondSombre: 30, loginFondFlou: 0, glow: { login: true, hosts: true },
           surface: 'default', bgPreset: 'none', loginBgPreset: 'meme', itemColor: 'accent', progress: 'shimmer' };
-        applyTheme(def.theme); applyMode(def.uiMode); applyAmbiance(def.ambiance);
+        applyTheme(def.theme); applyMode(def.uiMode); applyDensity(def.densite); applyAmbiance(def.ambiance);
         applyLoginTheme(def.loginTheme); applyLoginFx(def.loginAnimation); applyLoginGlass(def.transparenceConnexion);
         applyLoginFond({ sombre: def.loginFondSombre, flou: def.loginFondFlou }); applyGlow(def.glow);
         applySurface(def.surface); applyBgPreset(def.bgPreset); applyLoginBgPreset(def.loginBgPreset); applyItemColor(def.itemColor); applyProgress(def.progress);
         applyGlass(def.transparence); applyFx(def.animation); applyFond({ sombre: def.fondSombre, flou: def.fondFlou });
         putSet(def).then(() => showSection('appearance'));
       }, 'ghost sm');
+      const modeChoice = choice('Mode d’affichage', 'En mode clair, les menus et panneaux passent en clair ; les terminaux gardent un contraste optimal.',
+        UI_MODES, uiMode, v => { applyMode(v); putSet({ uiMode: v }); });
+      [...modeChoice.querySelectorAll('.seg button')].forEach((b, i) => { b.dataset.uiMode = UI_MODES[i][0]; });
       body.append(el('div', { className: 'set-group' },
         el('div', { className: 'set-row-head look-top-head' },
           el('div', {}, el('h3', { textContent: 'Affichage' }),
-            el('p', { textContent: 'Mode clair, sombre ou automatique.' })),
+            el('p', { textContent: 'Mode clair, sombre ou automatique, et densité de l’interface.' })),
           resetBtn),
-        choice('Mode d’affichage', 'En mode clair, les menus et panneaux passent en clair ; les terminaux gardent un contraste optimal.',
-          UI_MODES, uiMode, v => { applyMode(v); putSet({ uiMode: v }); })));
+        modeChoice,
+        choice('Densité', 'Affiche plus d’éléments à l’écran en resserrant les marges de la barre latérale, des cartes et des listes.',
+          UI_DENSITIES, uiDensity, v => { applyDensity(v); putSet({ densite: v }); })));
 
       const pick = el('div', { className: 'theme-pick' }, el('div', { className: 'swatches' }), el('div', { className: 'tp-slot' }));
       body.append(el('div', { className: 'set-group' },

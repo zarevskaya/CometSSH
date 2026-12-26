@@ -41,19 +41,55 @@ function applyLoginTheme(id) {
 const UI_MODES = [['dark', 'Sombre'], ['light', 'Clair'], ['auto', 'Automatique']];
 let uiMode = ['dark', 'light', 'auto'].includes(store.get('mode')) ? store.get('mode') : 'dark';
 const lightMedia = window.matchMedia?.('(prefers-color-scheme: light)');
+const isLightMode = () => uiMode === 'light' || (uiMode === 'auto' && !!lightMedia?.matches);
+function syncThemeColor() {
+  const color = isLightMode()
+    ? '#f4f5f8'
+    : (AMBIANCES.find(([k]) => k === currentAmbiance()) || AMBIANCES[0])[3];
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', color);
+}
+function syncThemeToggle() {
+  const btn = $('#themeToggle');
+  if (!btn) return;
+  const light = isLightMode();
+  const label = light ? 'Mode sombre' : 'Mode clair';
+  btn.title = label;
+  btn.setAttribute('aria-label', label);
+  btn.querySelector('use')?.setAttribute('href', light ? '#i-moon' : '#i-sun');
+}
 function applyMode(m) {
   if (!['dark', 'light', 'auto'].includes(m)) m = 'dark';
   uiMode = m;
   store.set('mode', m);
-  const isLight = m === 'light' || (m === 'auto' && !!lightMedia?.matches);
-  document.documentElement.dataset.mode = isLight ? 'light' : 'dark';
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', isLight ? '#f4f5f8' : (AMBIANCES.find(([k]) => k === currentAmbiance()) || AMBIANCES[0])[3]);
+  document.documentElement.dataset.mode = isLightMode() ? 'light' : 'dark';
+  syncThemeColor();
+  syncThemeToggle();
+  for (const b of document.querySelectorAll('[data-ui-mode]')) b.setAttribute('aria-pressed', b.dataset.uiMode === m);
   sky.retint();
   if (typeof dust !== 'undefined') dust.retint();
   if (typeof tabs !== 'undefined') for (const t of tabs) if (t.term) t.term.options.theme = termTheme();
   return m;
 }
+function toggleThemeMode() {
+  const next = isLightMode() ? 'dark' : 'light';
+  applyMode(next);
+  if (!$('#app')?.hidden) api('/api/settings', 'PUT', { uiMode: next }).catch(() => {});
+}
+$('#themeToggle')?.addEventListener('click', toggleThemeMode);
 lightMedia?.addEventListener?.('change', () => { if (uiMode === 'auto') applyMode('auto'); });
+
+// Densité d'affichage : confortable ou compacte.
+const UI_DENSITIES = [['comfortable', 'Confort'], ['compact', 'Compact']];
+let uiDensity = ['comfortable', 'compact'].includes(store.get('density')) ? store.get('density') : 'comfortable';
+function applyDensity(d) {
+  if (!['comfortable', 'compact'].includes(d)) d = 'comfortable';
+  uiDensity = d;
+  store.set('density', d);
+  document.documentElement.dataset.density = d;
+  return d;
+}
+const currentDensity = () => uiDensity;
+applyDensity(uiDensity);
 
 // Identité personnalisée (nom + sous-titre).
 const brand = { appName: store.get('appName', ''), subtitle: store.get('subtitle', '') };
@@ -83,8 +119,8 @@ function applyAmbiance(id) {
   if (!AMBIANCES.some(([k]) => k === id)) id = 'graphite';
   document.documentElement.dataset.bg = id;
   store.set('ambiance', id);
-  // Barre du téléphone (application installée) et terminaux ouverts : à la couleur du nouveau fond.
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', AMBIANCES.find(([k]) => k === id)[3]);   // = --bg de style.css
+  // Barre du téléphone (application installée) et terminaux ouverts : à la couleur du nouveau fond (ou clair en mode clair).
+  syncThemeColor();
   if (typeof tabs !== 'undefined') for (const t of tabs) if (t.term) t.term.options.theme = termTheme();
   for (const b of document.querySelectorAll('.amb')) { b.setAttribute('aria-checked', b.dataset.bg === id); b.tabIndex = b.dataset.bg === id ? 0 : -1; }
   return id;
@@ -342,7 +378,7 @@ function applyLoginBgPreset(id) { loginBgPresetId = id === 'meme' ? 'meme' : uiP
 function applySurface(id) {
   id = uiPick(UI_SURFACES, id, 'default');
   document.documentElement.dataset.surface = id; store.set('surface', id);
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--s0').trim() || '#09090b');
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--s0').trim() || (isLightMode() ? '#f4f5f8' : '#09090b'));
   if (typeof tabs !== 'undefined') for (const t of tabs) if (t.term) t.term.options.theme = termTheme();
   return id;
 }

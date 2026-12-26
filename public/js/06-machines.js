@@ -87,13 +87,14 @@ function groupBadge(name, { open = false, look = groupCfg(name)?.look, cls = 'gb
 }
 function lookOf(h) {
   const l = h.look || {}, c = LOOK.colors.find(x => x[0] === l.color);
-  // Sans couleur choisie pour ce serveur : la couleur d'icônes générale (Apparence) si elle n'est pas « Assortie », sinon la teinte du nom.
-  return { icon: l.icon || null, text: l.text || initials(h.name), hue: c ? c[2] : `var(--item-h,${hueOf(h.name)})`, sat: c ? c[3] : 'var(--item-s,1)' };
+  // Sans couleur choisie pour ce serveur : suit la couleur d'icônes générale (Apparence), y compris « Assortie à l'accent ».
+  return { icon: l.icon || null, text: l.text || initials(h.name), hue: c ? c[2] : `var(--item-h,${hueOf(h.name)})`, sat: c ? c[3] : 'var(--item-s,1)', customColor: !!c };
 }
 function avatar(h, cls = 'av', look = lookOf(h)) {
   const a = el('span', { className: cls }, look.icon ? icon(look.icon) : el('b', { textContent: look.text }));
   a.style.setProperty('--h', look.hue); a.style.setProperty('--s', look.sat);
   a.dataset.av = h.id;
+  if (!look.customColor) a.dataset.avAuto = '1';
   return a;
 }
 function tabColorOf(h) {

@@ -5,6 +5,7 @@
   if (st.loginTheme) applyLoginTheme(st.loginTheme);
   if (st.ambiance) applyAmbiance(st.ambiance);
   if (st.uiMode) applyMode(st.uiMode);
+  if (st.densite) applyDensity(st.densite);
   if (st.transparence !== undefined) applyGlass(st.transparence);
   if (st.transparenceConnexion !== undefined) applyLoginGlass(st.transparenceConnexion);
   if (st.animation) applyFx(st.animation);

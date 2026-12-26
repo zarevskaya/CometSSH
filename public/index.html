@@ -88,6 +88,8 @@
   <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3.5V8M15 3.5V8M6.5 8h11v3a5.5 5.5 0 0 1-11 0zM12 16.5V21"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
   <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2.5 12h2M19.5 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></symbol>
   <symbol id="i-command" viewBox="0 0 24 24"><path d="M9 6.5A2.5 2.5 0 1 0 6.5 9H9zm0 0v11m0-11h6m-6 11A2.5 2.5 0 1 1 6.5 15H9zm0 0h6m0-11A2.5 2.5 0 1 1 17.5 9H15zm0 0v11m0 0a2.5 2.5 0 1 0 2.5-2.5H15z"/></symbol>
 </svg>
 
@@ -260,7 +262,10 @@
       <button type="button" class="nav-btn" id="journal"><svg class="i"><use href="#i-activity"/></svg>Journal d’activité</button>
       <button type="button" class="nav-btn" id="settingsBtn"><svg class="i"><use href="#i-settings"/></svg>Paramètres<kbd class="nav-kbd">Ctrl ,</kbd></button>
       <button type="button" class="nav-btn" id="logout"><svg class="i"><use href="#i-logout"/></svg>Déconnexion<span class="who" id="whoami"></span></button>
-      <div class="side-ver" id="appVersion"></div>
+      <div class="side-meta">
+        <div class="side-ver" id="appVersion"></div>
+        <button type="button" class="ib theme-toggle" id="themeToggle" title="Mode clair" aria-label="Mode clair"><svg class="i"><use href="#i-sun"/></svg></button>
+      </div>
     </footer>
   </aside>
   <div id="scrim"></div>
