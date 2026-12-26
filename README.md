@@ -6,7 +6,7 @@
 Un conteneur Docker léger, auto-hébergé, sans rien à installer sur vos serveurs.</p>
 
 <p align="center">
-  <a href="https://github.com/zarevskaya/CometSSH/releases"><img src="https://img.shields.io/badge/version-0.9.8-blue" alt="Version 0.9.8"></a>
+  <a href="https://github.com/zarevskaya/CometSSH/releases"><img src="https://img.shields.io/badge/version-0.9.9-blue" alt="Version 0.9.9"></a>
   <img src="https://img.shields.io/badge/Docker-Compose-2496ED" alt="Docker Compose">
   <img src="https://img.shields.io/badge/Node.js-%E2%89%A522-339933" alt="Node.js >= 22">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-MIT-lightgrey" alt="Licence MIT"></a>
