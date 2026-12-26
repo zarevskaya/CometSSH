@@ -515,10 +515,9 @@ function openFiles(h, start = null) {
     const valEl = el('span', { className: 'bg-pop-val', textContent: `${curGlass} %` });
     const range = el('input', { type: 'range', min: '0', max: '100', step: '5', value: String(curGlass), 'aria-label': 'Transparence SFTP',
       oninput: e => { valEl.textContent = `${applySftpGlass(e.target.value)} %`; } });
-    openBgPopover(anchor, 'sftp-bg-pop', 'Fond et transparence SFTP', [
-      el('label', { className: 'bg-pop-row' }, el('span', { textContent: 'Fond SFTP' }), sel),
-      el('label', { className: 'bg-pop-row' }, el('div', { className: 'bg-pop-lbl' }, el('span', { textContent: 'Transparence SFTP' }), valEl), range),
-    ]);
+    const rows = [el('label', { className: 'bg-pop-row' }, el('span', { textContent: 'Fond SFTP' }), sel)];
+    if (!antiCoil()) rows.push(el('label', { className: 'bg-pop-row' }, el('div', { className: 'bg-pop-lbl' }, el('span', { textContent: 'Transparence SFTP' }), valEl), range));
+    openBgPopover(anchor, 'sftp-bg-pop', 'Fond et transparence SFTP', rows);
   };
 
   t.subActions = [

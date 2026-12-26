@@ -31,19 +31,33 @@ const store = {
    de batterie sur Android). CometSSH suit ce choix, sauf « Toujours » ou « Désactivées » choisi sur cet appareil
    (Paramètres › Apparence), gardé dans le navigateur : il vaut dès la page de connexion. */
 const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
+const antiCoil = () => store.get('antiCoil', false) === true;
 const motionMode = () => { const v = store.get('motion', 'auto'); return v === 'always' || v === 'off' ? v : 'auto'; };
-const motionAlways = () => motionMode() === 'always';
-const motionOff = () => motionMode() === 'off';
+const motionAlways = () => !antiCoil() && motionMode() === 'always';
+const motionOff = () => antiCoil() || motionMode() === 'off';
 const reducedMotion = () => motionOff() || (motionQuery.matches && !motionAlways());
 function applyMotionClass() {
-  document.documentElement.classList.toggle('motion-always', motionAlways());
-  document.documentElement.classList.toggle('motion-off', motionOff());
+  const root = document.documentElement;
+  root.classList.toggle('anti-coil', antiCoil());
+  root.classList.toggle('motion-always', motionAlways());
+  root.classList.toggle('motion-off', motionOff());
 }
 applyMotionClass();
 function setMotion(v) {
   store.set('motion', v === 'always' || v === 'off' ? v : 'auto');
   applyMotionClass();
   dispatchEvent(new Event('motionchange'));
+}
+function setAntiCoil(on) {
+  const v = !!on;
+  store.set('antiCoil', v);
+  applyMotionClass();
+  if (typeof tabs !== 'undefined') for (const t of tabs) if (t.term) {
+    t.term.options.cursorBlink = !v;
+    if (typeof termTheme === 'function') t.term.options.theme = termTheme();
+  }
+  dispatchEvent(new Event('motionchange'));
+  return v;
 }
 // Met en pause les animations CSS et canvas quand l'onglet est caché ou la fenêtre inactive (évite la charge GPU continue).
 let pageFocused = document.hasFocus();

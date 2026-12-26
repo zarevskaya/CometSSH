@@ -117,6 +117,7 @@ const sftpBgNow = () => {
   return TERM_BGS.some(([k]) => k === v) ? v : 'neutre';
 };
 const glassTerm = hex => {
+  if (antiCoil()) return hex;
   const n = sshGlassNow();
   if (!n) return hex;
   let h = hex.replace('#', ''); if (h.length === 3) h = [...h].map(c => c + c).join('');

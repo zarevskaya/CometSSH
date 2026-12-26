@@ -26,11 +26,14 @@ function wallpaperGroup(saved, { slot = 'app', onUpdate = null } = {}) {
   const drop = el('button', { type: 'button', className: 'btn sm ghost', onclick: remove }, icon('trash'), 'Retirer le fond d’écran');
   const msg = el('small', { 'aria-live': 'polite' });
   const putSetting = (k, v) => saved(api('/api/settings', 'PUT', { [k]: v }).then(() => true, err => { toast(err.message, 'error'); return false; }));
-  const ranges = el('div', { className: 'wp-ranges' },
+  const rangeList = [
     rangeRow('Assombrir', { min: 0, max: 80, step: 5, value: state.sombre, fmt: n => n + ' %',
       onInput: n => { applyFn({ sombre: n }); onUpdate?.(); }, onChange: n => putSetting(dimKey, applyFn({ sombre: n }).sombre) }),
+  ];
+  if (!antiCoil()) rangeList.push(
     rangeRow('Flou', { min: 0, max: 24, step: 1, value: state.flou, fmt: n => n ? String(n) : 'Net',
       onInput: n => { applyFn({ flou: n }); onUpdate?.(); }, onChange: n => putSetting(blurKey, applyFn({ flou: n }).flou) }));
+  const ranges = el('div', { className: 'wp-ranges' }, ...rangeList);
   const paint = () => {
     prev.replaceChildren(...(state.img ? [] : [none]));
     drop.hidden = !state.img; ranges.hidden = !state.img;

@@ -1074,6 +1074,23 @@ const SETTINGS = [
   { id: 'appearance', icon: 'palette', label: 'Apparence', group: 'Utilisation', desc: 'Mode clair/sombre, couleurs, ambiances, fonds d’écran, animations, identité et page de connexion. Tout s’applique et s’enregistre immédiatement.',
     render(body, saved) {
       const putSet = patch => saved(api('/api/settings', 'PUT', patch).then(() => true, err => { toast(err.message, 'error'); return false; }));
+      const quiet = antiCoil();
+
+      // Mode anti coil whine (propre à cet appareil) : coupe tous les effets GPU et masque les options bruyantes.
+      const coilSw = el('input', { type: 'checkbox', className: 'switch', checked: quiet, role: 'switch', 'aria-label': 'Mode anti coil whine' });
+      coilSw.onchange = () => {
+        setAntiCoil(coilSw.checked);
+        saved(Promise.resolve(true));
+        showSection('appearance');
+      };
+      body.append(el('div', { className: 'set-group' },
+        el('label', { className: 'coil-row' + (quiet ? ' on' : '') },
+          el('span', { className: 'hl' },
+            el('strong', { textContent: 'Mode anti coil whine' }),
+            el('small', { textContent: 'Coupe les animations, flous, transparences, halos et le clignotement du curseur sur cet appareil, et masque les réglages associés.' })),
+          coilSw),
+        quiet && el('div', { className: 'note ok' }, icon('info'),
+          el('span', { textContent: 'Mode anti coil whine actif : seules les options statiques (sans charge GPU continue) sont affichées. Vos autres réglages sont conservés si vous le désactivez.' }))));
 
       // Mode clair/sombre + bouton Réinitialiser
       const resetBtn = button('refresh', 'Réinitialiser', () => {
@@ -1107,35 +1124,37 @@ const SETTINGS = [
         ambiancePicker(id => saved(saveAmbiance(id)))));
       body.append(surfaceGroup(saved), itemColorGroup(saved), presetGroup(saved, { onUpdate: () => paintLoginPrev?.() }));
       body.append(wallpaperGroup(saved, { slot: 'app' }));
-      body.append(el('div', { className: 'set-group' },
-        el('div', { className: 'set-row-head' }, el('h3', { textContent: 'Animation de fond' }),
-          el('p', { textContent: 'Derrière l’application (et sur la page de connexion si elle suit l’application). Prend votre couleur d’accent et s’arrête quand l’onglet est caché.' })),
-        fxPicker(id => putSet({ animation: id }))));
+      if (!quiet) {
+        body.append(el('div', { className: 'set-group' },
+          el('div', { className: 'set-row-head' }, el('h3', { textContent: 'Animation de fond' }),
+            el('p', { textContent: 'Derrière l’application (et sur la page de connexion si elle suit l’application). Prend votre couleur d’accent et s’arrête quand l’onglet est caché.' })),
+          fxPicker(id => putSet({ animation: id }))));
 
-      // Transparence des fenêtres
-      const out = el('output', { className: 'range-val' }), fmt = n => n ? n + ' %' : 'Opaques';
-      const range = el('input', { type: 'range', min: 0, max: 60, step: 5, value: glassNow(), 'aria-label': 'Transparence des fenêtres' });
-      out.textContent = fmt(glassNow());
-      range.oninput = () => { out.textContent = fmt(applyGlass(+range.value)); };
-      range.onchange = () => putSet({ transparence: applyGlass(+range.value) });
-      body.append(el('div', { className: 'set-group' },
-        el('div', { className: 'set-row-head' }, el('h3', { textContent: 'Transparence des fenêtres' }),
-          el('p', { textContent: 'Laisse voir le fond d’écran et l’animation derrière la barre des serveurs, les panneaux et les terminaux. Les terminaux ne dépassent jamais 30 %.' })),
-        el('div', { className: 'range-row' }, el('span', { className: 'range-end', textContent: 'Opaques' }), range, el('span', { className: 'range-end', textContent: '60 %' }), out)));
+        // Transparence des fenêtres
+        const out = el('output', { className: 'range-val' }), fmt = n => n ? n + ' %' : 'Opaques';
+        const range = el('input', { type: 'range', min: 0, max: 60, step: 5, value: glassNow(), 'aria-label': 'Transparence des fenêtres' });
+        out.textContent = fmt(glassNow());
+        range.oninput = () => { out.textContent = fmt(applyGlass(+range.value)); };
+        range.onchange = () => putSet({ transparence: applyGlass(+range.value) });
+        body.append(el('div', { className: 'set-group' },
+          el('div', { className: 'set-row-head' }, el('h3', { textContent: 'Transparence des fenêtres' }),
+            el('p', { textContent: 'Laisse voir le fond d’écran et l’animation derrière la barre des serveurs, les panneaux et les terminaux. Les terminaux ne dépassent jamais 30 %.' })),
+          el('div', { className: 'range-row' }, el('span', { className: 'range-end', textContent: 'Opaques' }), range, el('span', { className: 'range-end', textContent: '60 %' }), out)));
+      }
 
       // Identité & Page de connexion avec aperçu miniature en direct
       const loginPrev = el('div', { className: 'login-prev' });
       const paintLoginPrev = (draftName = brand.appName, draftSub = brand.subtitle, draftGlass = loginGlassNow()) => {
         const effTheme = loginThemeId === 'meme' ? appThemeId : loginThemeId;
         const acc = THEME_SWATCHES[effTheme] || '#57ad87';
-        const opq = (100 - draftGlass) / 100;
-        const glowOn = glowNow().login;
+        const opq = quiet ? 1 : (100 - draftGlass) / 100;
+        const glowOn = !quiet && glowNow().login;
         const hasWp = !!loginFond.img;
         const kids = [];
         if (hasWp) {
           const wp = el('div', { className: 'lp-wp' });
           wp.style.backgroundImage = `url("${wpUrl(loginFond.img, 'login')}")`;
-          if (loginFond.flou) wp.style.filter = `blur(${Math.min(loginFond.flou, 12) / 2}px)`;
+          if (!quiet && loginFond.flou) wp.style.filter = `blur(${Math.min(loginFond.flou, 12) / 2}px)`;
           const dim = el('div', { className: 'lp-dim' });
           dim.style.opacity = String(loginFond.sombre / 100);
           kids.push(wp, dim);
@@ -1212,37 +1231,39 @@ const SETTINGS = [
 
       body.append(el('div', { className: 'set-group' },
         el('div', { className: 'set-row-head' }, el('h3', { textContent: 'Identité & page de connexion' }),
-          el('p', { textContent: 'Nom affiché, aperçu en direct, accent, animation et transparence de la fenêtre de connexion.' })),
+          el('p', { textContent: quiet ? 'Nom affiché, aperçu en direct et couleur d’accent de la page de connexion.' : 'Nom affiché, aperçu en direct, accent, animation et transparence de la fenêtre de connexion.' })),
         loginPrev,
         brandForm,
         el('div', { className: 'set-choice' }, el('div', {}, el('strong', { textContent: 'Couleur d’accent connexion' }), el('p', { textContent: 'Couleur propre à l’écran de connexion.' })), loginThemeSeg),
-        el('div', { className: 'set-choice' }, el('div', {}, el('strong', { textContent: 'Animation de connexion' }), el('p', { textContent: 'Animation indépendante pour la page de connexion.' })), loginAnimSeg),
-        el('div', { className: 'set-choice' },
+        !quiet && el('div', { className: 'set-choice' }, el('div', {}, el('strong', { textContent: 'Animation de connexion' }), el('p', { textContent: 'Animation indépendante pour la page de connexion.' })), loginAnimSeg),
+        !quiet && el('div', { className: 'set-choice' },
           el('div', {}, el('strong', { textContent: 'Fenêtre de connexion' }),
             el('p', { textContent: 'Transparence de la carte de connexion : jusqu’à 100 % (totale) pour profiter pleinement du fond derrière.' }))),
-        el('div', { className: 'range-row' }, el('span', { className: 'range-end', textContent: 'Opaque' }), rangeLogin, el('span', { className: 'range-end', textContent: '100 %' }), outLogin)));
+        !quiet && el('div', { className: 'range-row' }, el('span', { className: 'range-end', textContent: 'Opaque' }), rangeLogin, el('span', { className: 'range-end', textContent: '100 %' }), outLogin)));
 
       body.append(presetGroup(saved, { login: true, onUpdate: () => paintLoginPrev(nameIn.value.trim(), subIn.value.trim()) }));
       body.append(wallpaperGroup(saved, { slot: 'login', onUpdate: () => paintLoginPrev(nameIn.value.trim(), subIn.value.trim()) }));
 
-      const glowRow = (zone, title, text, demo) => {
-        const sw = el('input', { type: 'checkbox', className: 'switch glow-switch', checked: glowNow()[zone], role: 'switch', 'aria-label': 'Halos : ' + title });
-        sw.dataset.zone = zone;
-        sw.onchange = () => {
-          const before = glowNow(), g = applyGlow({ ...before, [zone]: sw.checked });
-          paintLoginPrev(nameIn.value.trim(), subIn.value.trim());
-          saved(api('/api/settings', 'PUT', { glow: g }).then(() => true, err => { toast(err.message, 'error'); applyGlow(before); paintLoginPrev(nameIn.value.trim(), subIn.value.trim()); return false; }));
+      if (!quiet) {
+        const glowRow = (zone, title, text, demo) => {
+          const sw = el('input', { type: 'checkbox', className: 'switch glow-switch', checked: glowNow()[zone], role: 'switch', 'aria-label': 'Halos : ' + title });
+          sw.dataset.zone = zone;
+          sw.onchange = () => {
+            const before = glowNow(), g = applyGlow({ ...before, [zone]: sw.checked });
+            paintLoginPrev(nameIn.value.trim(), subIn.value.trim());
+            saved(api('/api/settings', 'PUT', { glow: g }).then(() => true, err => { toast(err.message, 'error'); applyGlow(before); paintLoginPrev(nameIn.value.trim(), subIn.value.trim()); return false; }));
+          };
+          return el('label', { className: 'glow-row' }, demo, el('span', { className: 'hl' }, el('strong', { textContent: title }), el('small', { textContent: text })), sw);
         };
-        return el('label', { className: 'glow-row' }, demo, el('span', { className: 'hl' }, el('strong', { textContent: title }), el('small', { textContent: text })), sw);
-      };
-      body.append(el('div', { className: 'set-group' },
-        el('div', { className: 'set-row-head' }, el('h3', { textContent: 'Halos de lumière' }),
-          el('p', { textContent: 'Des lueurs colorées, à garder là où vous les aimez. Coupés, rien d’autre ne change : l’interface est simplement plus sobre.' })),
-        el('div', { className: 'glow-rows' },
-          glowRow('login', 'Page de connexion', 'La nébuleuse et le scintillement des étoiles derrière la connexion et l’assistant.',
-            el('span', { className: 'glow-demo login', ariaHidden: 'true' }, el('i'), el('b'))),
-          glowRow('hosts', 'Icônes des serveurs', 'Les reflets autour des avatars et des connexions actives, et le halo de l’écran d’accueil.',
-            el('span', { className: 'glow-demo hosts', ariaHidden: 'true' }, el('i'), el('b'))))));
+        body.append(el('div', { className: 'set-group' },
+          el('div', { className: 'set-row-head' }, el('h3', { textContent: 'Halos de lumière' }),
+            el('p', { textContent: 'Des lueurs colorées, à garder là où vous les aimez. Coupés, rien d’autre ne change : l’interface est simplement plus sobre.' })),
+          el('div', { className: 'glow-rows' },
+            glowRow('login', 'Page de connexion', 'La nébuleuse et le scintillement des étoiles derrière la connexion et l’assistant.',
+              el('span', { className: 'glow-demo login', ariaHidden: 'true' }, el('i'), el('b'))),
+            glowRow('hosts', 'Icônes des serveurs', 'Les reflets autour des avatars et des connexions actives, et le halo de l’écran d’accueil.',
+              el('span', { className: 'glow-demo hosts', ariaHidden: 'true' }, el('i'), el('b'))))));
+      }
 
       body.append(el('div', { className: 'set-group' },
         el('div', { className: 'set-row-head' }, el('h3', { textContent: 'Onglet serveur actif' }),
@@ -1250,19 +1271,21 @@ const SETTINGS = [
         choice('Style de coloration', 'Appliqué en direct sur la barre des serveurs et la barre SSH/SFTP.',
           [['off', 'Neutre'], ['discret', 'Discret'], ['marque', 'Marqué']], tabTintNow(), v => applyTabTint(v))));
 
-      // Animations : choix propre à cet appareil
-      body.append(progressGroup(saved));
-      const motionNote = motionOff()
-        ? el('div', { className: 'note' }, icon('info'), el('span', { textContent: 'Animations désactivées sur cet appareil : fond fixe et effets coupés (idéal pour éviter toute charge GPU ou grésillement audio).' }))
-        : motionQuery.matches
-          ? el('div', { className: 'note warn' }, icon('info'), el('span', { textContent: 'Cet appareil demande de réduire les animations (réglage d’accessibilité, ou économiseur de batterie). Avec « Suivre l’appareil », les animations restent immobiles.' }))
-          : el('div', { className: 'note' }, icon('info'), el('span', { textContent: 'Cet appareil ne demande pas de réduire les animations : elles sont actives avec « Suivre l’appareil » ou « Toujours ».' }));
-      body.append(el('div', { className: 'set-group' },
-        el('div', { className: 'set-row-head' }, el('h3', { textContent: 'Animations' }),
-          el('p', { textContent: 'Choix gardé sur cet appareil seulement : vos autres appareils ne changent pas.' })),
-        choice('Sur cet appareil', '« Désactivées » fige le fond et coupe tous les effets en continu sur cet appareil.',
-          [['auto', 'Suivre l’appareil'], ['always', 'Toujours'], ['off', 'Désactivées']], motionMode(), v => { setMotion(v); saved(Promise.resolve(true)); showSection('appearance'); }),
-        motionNote));
+      // Animations & barres de progression : masqués en mode anti coil whine
+      if (!quiet) {
+        body.append(progressGroup(saved));
+        const motionNote = motionOff()
+          ? el('div', { className: 'note' }, icon('info'), el('span', { textContent: 'Animations désactivées sur cet appareil : fond fixe et effets coupés (idéal pour éviter toute charge GPU ou grésillement audio).' }))
+          : motionQuery.matches
+            ? el('div', { className: 'note warn' }, icon('info'), el('span', { textContent: 'Cet appareil demande de réduire les animations (réglage d’accessibilité, ou économiseur de batterie). Avec « Suivre l’appareil », les animations restent immobiles.' }))
+            : el('div', { className: 'note' }, icon('info'), el('span', { textContent: 'Cet appareil ne demande pas de réduire les animations : elles sont actives avec « Suivre l’appareil » ou « Toujours ».' }));
+        body.append(el('div', { className: 'set-group' },
+          el('div', { className: 'set-row-head' }, el('h3', { textContent: 'Animations' }),
+            el('p', { textContent: 'Choix gardé sur cet appareil seulement : vos autres appareils ne changent pas.' })),
+          choice('Sur cet appareil', '« Désactivées » fige le fond et coupe tous les effets en continu sur cet appareil.',
+            [['auto', 'Suivre l’appareil'], ['always', 'Toujours'], ['off', 'Désactivées']], motionMode(), v => { setMotion(v); saved(Promise.resolve(true)); showSection('appearance'); }),
+          motionNote));
+      }
     } },
   { id: 'device', group: 'Système', icon: 'monitor', label: 'Cet appareil', desc: 'CometSSH en application sur cet appareil, et ce que ce navigateur garde en mémoire.', render: renderDevice },
   { id: 'backup', group: 'Système', icon: 'archive', label: 'Sauvegarde', desc: 'Sauvegarde automatique, export dans un fichier, restauration.', load: async () => { await loadAccount(); await loadNotify(); }, render: renderBackup },

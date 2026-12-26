@@ -71,17 +71,16 @@ function openTermBgMenu(anchor) {
   const valEl = el('span', { className: 'bg-pop-val', textContent: `${curGlass} %` });
   const range = el('input', { type: 'range', min: '0', max: '100', step: '5', value: String(curGlass), 'aria-label': 'Transparence du terminal SSH',
     oninput: e => { valEl.textContent = `${applySshGlass(e.target.value)} %`; } });
-  openBgPopover(anchor, 'ssh-bg-pop', 'Apparence du terminal SSH', [
-    el('label', { className: 'bg-pop-row' }, el('span', { textContent: 'Fond SSH' }), sel),
-    el('label', { className: 'bg-pop-row' }, el('div', { className: 'bg-pop-lbl' }, el('span', { textContent: 'Transparence SSH' }), valEl), range),
-  ]);
+  const rows = [el('label', { className: 'bg-pop-row' }, el('span', { textContent: 'Fond SSH' }), sel)];
+  if (!antiCoil()) rows.push(el('label', { className: 'bg-pop-row' }, el('div', { className: 'bg-pop-lbl' }, el('span', { textContent: 'Transparence SSH' }), valEl), range));
+  openBgPopover(anchor, 'ssh-bg-pop', 'Apparence du terminal SSH', rows);
 }
 function open(h, cwd = '', { shell = null, label = null } = {}) {
   if (cwd && !safeCwd(cwd)) { toast('Ce nom de dossier contient des caractères invisibles : terminal ouvert dans le dossier personnel.', 'error'); cwd = ''; }
   touch(h);
   const screen = el('div', { className: 'xt' }), box = el('div', { className: 'term' }, screen);
   $('#terms').append(box);
-  const term = new Terminal({ cursorBlink: true, fontSize: 13, lineHeight: 1.2, scrollback: 5000, theme: termTheme(), allowTransparency: true, allowProposedApi: true,   // surlignage de la recherche
+  const term = new Terminal({ cursorBlink: !antiCoil(), fontSize: 13, lineHeight: 1.2, scrollback: 5000, theme: termTheme(), allowTransparency: true, allowProposedApi: true,   // surlignage de la recherche
     fontFamily: monoReady ? MONO : MONO_FALLBACK });
   const fit = new FitAddon.FitAddon(), search = new SearchAddon.SearchAddon();
   term.loadAddon(fit); term.loadAddon(search); term.open(screen); fit.fit();

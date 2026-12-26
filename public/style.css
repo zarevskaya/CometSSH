@@ -653,6 +653,20 @@ dialog.no-top-layer[open]{position:fixed;inset:0;margin:auto;height:fit-content;
 @media (prefers-reduced-motion:reduce){html:not(.motion-always) *,html:not(.motion-always) *::before,html:not(.motion-always) *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 html.motion-off *,html.motion-off *::before,html.motion-off *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 html.page-idle *,html.page-idle *::before,html.page-idle *::after{animation-play-state:paused!important}
+/* Mode anti coil whine : coupe animations, transitions, flous, transparence et halos pour laisser le GPU au repos */
+html.anti-coil{--bg:var(--s0)!important;--bg1:var(--s1)!important;--bg2:var(--s2)!important;--bg3:var(--s3)!important;--bg4:var(--s4)!important;--login-a:1!important}
+html.anti-coil *,html.anti-coil *::before,html.anti-coil *::after{animation:none!important;transition:none!important}
+html.anti-coil #backdrop .wp,html.anti-coil #space .login-wp{inset:0!important;filter:none!important}
+html.anti-coil #backdrop>.fx,html.anti-coil #sky,html.anti-coil #space::before,html.anti-coil #space::after,html.anti-coil #empty::before{display:none!important}
+html.anti-coil .term{background:var(--term)!important}
+html.anti-coil .filesbox,html.anti-coil .files th{background:var(--s1)!important}
+html.anti-coil :is(.st-track,.bar,.pfx) i::before,html.anti-coil :is(.st-track,.bar,.pfx) i::after{display:none!important}
+html.anti-coil :is(.st-track,.bar,.pfx){box-shadow:none!important}
+.coil-row{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:var(--r2);border:1px solid var(--line2);background:var(--bg);cursor:pointer}
+.coil-row.on{border-color:rgba(var(--acc-rgb),.55);background:rgba(var(--acc-rgb),.07)}
+.coil-row .hl{flex:1;min-width:0;display:grid;gap:2px}
+.coil-row strong{font-size:13.5px;font-weight:600;color:var(--text)}
+.coil-row small{font-size:12px;color:var(--text3);line-height:1.4}
 
 /* Tablettes et mobiles */
 @media (hover:none){.acts>div{opacity:1}.ib.hq{opacity:1}}

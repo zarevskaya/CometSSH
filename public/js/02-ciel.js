@@ -297,7 +297,7 @@ function makeFx(canvas, { light, box = canvas, allowed, glow = () => true, fps =
   }
   const stop = () => { running = false; clearTimeout(timer); timer = 0; cancelAnimationFrame(raf); raf = 0; };
   function sync() {
-    canvas.hidden = sceneOf() === 'aucune';
+    canvas.hidden = sceneOf() === 'aucune' || antiCoil();
     const on = !!scene && allowed() && !reducedMotion() && !document.hidden && pageFocused;
     if (on && !running) { running = true; last = performance.now(); schedule(); }
     else if (!on && running) stop();
