@@ -30,7 +30,7 @@ Conçue pour un usage personnel ou homelab (**un seul compte administrateur**), 
 ## Fonctionnalités
 
 - **Terminaux & connexions SSH** — Un onglet par serveur, vue côte à côte pour comparer deux machines, reprise automatique de votre session après un rechargement de page ou une courte coupure réseau (2 min), recherche dans l'historique (`Ctrl+Maj+F`) et commandes rapides enregistrées multi-serveurs.
-- **Bureau distant RDP natif (IronRDP + RDCleanPath intégré)** — Aucun conteneur externe, **0 Mo consommé au repos** (le module WebAssembly est servi à la demande). Ouvre vos bureaux Windows directement dans un onglet CometSSH en **un clic** (sans iframe ni logo tiers), avec clavier AZERTY, redimensionnement dynamique en plein écran et persistance après `F5`.
+- **Bureau distant RDP natif (IronRDP + RDCleanPath intégré)** — Aucun conteneur externe, **0 Mo consommé au repos** (le module WebAssembly est servi à la demande). Ouvre vos bureaux Windows directement dans un onglet CometSSH en **un clic**.
 - **Clé SSH dédiée en un clic** — CometSSH génère sa propre clé de connexion (ou utilise votre mot de passe / clé existante), sans configuration manuelle compliquée.
 - **Explorateur de fichiers (SFTP) & éditeur** — Parcourez vos dossiers, triez et recherchez (`Ctrl+F`) dans un répertoire ou sur tout le serveur, compressez/extrayez des archives `.zip` et `.tar.gz`, et modifiez vos fichiers de configuration avec coloration syntaxique (YAML, Nginx, JSON, shell…).
 - **Tableau de bord & surveillance** — Suivi en direct de la santé de vos serveurs Linux (CPU, RAM, disque, swap, temps d'activité) et analyse des journaux de sécurité en lecture seule (tentatives d'intrusion, balayages, état `fail2ban`, mises à jour système en attente).
