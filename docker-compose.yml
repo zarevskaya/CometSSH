@@ -3,7 +3,7 @@ name: cometssh
 
 services:
   cometssh:
-    image: ghcr.io/zarevskaya/cometssh:0.9.10
+    image: ghcr.io/zarevskaya/cometssh:0.10.0
     # Pour construire l'image localement : décommentez la ligne suivante
     # build: .
     container_name: ${CONTAINER_NAME:-cometssh}   # deux installations sur la même machine : un nom différent dans le .env de l'une
@@ -23,10 +23,6 @@ services:
       DOMAIN: ${DOMAIN:-}
       TRUST_PROXY: ${TRUST_PROXY:-}
       SSH_ALLOW: ${SSH_ALLOW:-}
-      # Passerelle IronRDP optionnelle (activée avec « docker compose --profile rdp up -d »)
-      RDP_GATEWAY_URL: ${RDP_GATEWAY_URL:-}
-      RDP_GATEWAY_USER: ${RDP_GATEWAY_USER:-}
-      RDP_GATEWAY_PASS: ${RDP_GATEWAY_PASS:-}
     volumes:
       - ./data:/app/data
 
@@ -42,33 +38,6 @@ services:
     mem_limit: 512m
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 15s
-    logging:
-      driver: json-file
-      options: { max-size: "10m", max-file: "3" }
-
-  # Passerelle IronRDP optionnelle (Devolutions Gateway) : 0 ressource quand le profil « rdp » n'est pas lancé.
-  rdp-gateway:
-    profiles: ["rdp"]
-    image: devolutions/devolutions-gateway:2027.1.0
-    container_name: ${CONTAINER_NAME:-cometssh}-rdp
-    restart: unless-stopped
-    environment:
-      HOSTNAME: ${DOMAIN:-localhost}
-      WEB_SCHEME: http
-      WEB_APP_ENABLED: "true"
-      WEB_APP_USERNAME: ${RDP_GATEWAY_USER:-cometssh}
-      WEB_APP_PASSWORD: ${RDP_GATEWAY_PASS:-}
-      TCP_ENABLED: "false"
-    security_opt:
-      - no-new-privileges:true
-    pids_limit: 128
-    mem_limit: 256m
-    healthcheck:
-      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:7171/jet/health"]
       interval: 30s
       timeout: 5s
       retries: 3

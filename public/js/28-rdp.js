@@ -170,6 +170,8 @@ function openRdp(host) {
     ready = false;
     try { session?.shutdown(); } catch {}
     session = null;
+    canvas.width = 1;
+    canvas.height = 1;
   }
 
   const alignW = v => Math.max(640, Math.round(v) & ~3);

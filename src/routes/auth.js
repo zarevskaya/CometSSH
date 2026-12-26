@@ -78,7 +78,7 @@ module.exports = router => {
   // État public : installation à faire, session active, mode de connexion, apparence (pour la page de connexion).
   router.get('/api/status', ({ req, send }) =>
     send(200, { setup: auth.setup.pending(), loggedIn: sessions.authed(req), mode: db.admin ? 'account' : 'password',
-      rdpAvailable: !!require('../config').RDP_GATEWAY_URL, ...appearanceView() }),
+      rdpAvailable: require('../rdpgw').enabled(), ...appearanceView() }),
   { public: true });
 
   router.post('/api/setup', async ({ req, send, body, ip, limited, failed }) => {

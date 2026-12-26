@@ -11,9 +11,6 @@ const FILES = {
   '/': ['public/index.html', 'text/html'],
   '/style.css': ['public/style.css', 'text/css'],
   '/xterm.js': ['node_modules/@xterm/xterm/lib/xterm.js', 'text/javascript'],
-  ...(require('./config').RDP_GATEWAY_URL ? {
-    '/iron-rdp/rdp.js': ['node_modules/@devolutions/iron-remote-desktop-rdp/iron-remote-desktop-rdp.js', 'text/javascript'],
-  } : {}),
   '/xterm.css': ['node_modules/@xterm/xterm/css/xterm.css', 'text/css'],
   '/fit.js': ['node_modules/@xterm/addon-fit/lib/addon-fit.js', 'text/javascript'],
   '/search.js': ['node_modules/@xterm/addon-search/lib/addon-search.js', 'text/javascript'],
@@ -86,8 +83,28 @@ const assets = new Map([...Object.entries(FILES), ['/app.js', [bundle, 'text/jav
   return [url, a];
 }));
 
+// IronRDP WASM (6 Mo) : servi à la demande depuis le disque (0 Mo en RAM tant qu'aucune session RDP n'est ouverte).
+const IRON_RDP_PATH = path.join(ROOT, 'node_modules/@devolutions/iron-remote-desktop-rdp/iron-remote-desktop-rdp.js');
+function serveIronRdp(req, res) {
+  let st;
+  try { st = fs.statSync(IRON_RDP_PATH); } catch { return false; }
+  const etag = `"rdp-${st.size}-${Math.trunc(st.mtimeMs)}"`;
+  const headers = { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=604800', ETag: etag, Vary: 'Accept-Encoding' };
+  if (String(req.headers['if-none-match'] || '').split(/\s*,\s*/).includes(etag)) { res.writeHead(304, headers); res.end(); return true; }
+  if (req.method === 'HEAD') { res.writeHead(200, headers); res.end(); return true; }
+  const accept = String(req.headers['accept-encoding'] || '');
+  const useGzip = /\bgzip\b/.test(accept);
+  res.writeHead(200, { ...headers, ...(useGzip ? { 'Content-Encoding': 'gzip' } : { 'Content-Length': st.size }) });
+  const stream = fs.createReadStream(IRON_RDP_PATH);
+  stream.on('error', () => res.destroy());
+  if (useGzip) stream.pipe(zlib.createGzip({ level: 4 })).pipe(res);
+  else stream.pipe(res);
+  return true;
+}
+
 // Sert le fichier si l'URL en est un (réponse envoyée dès qu'il est prêt) ; renvoie false sinon.
 function serveAsset(req, res, url) {
+  if (url === '/iron-rdp/rdp.js' && (req.method === 'GET' || req.method === 'HEAD')) return serveIronRdp(req, res);
   const a = assets.get(url);
   if (!a || (req.method !== 'GET' && req.method !== 'HEAD')) return false;
   const headers = { 'Content-Type': a.type, 'Cache-Control': a.cache, ETag: a.etag, Vary: 'Accept-Encoding' };

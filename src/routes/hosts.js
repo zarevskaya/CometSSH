@@ -191,57 +191,28 @@ module.exports = router => {
     send(200, publicHost(host));
   });
 
-  // Jeton de session IronRDP (ASSOCIATION) pour la connexion directe en 1 clic.
-  router.post(/^\/api\/hosts\/([\w-]+)\/rdp-session$/, async ({ req, send, params: [id] }) => {
-    const config = require('../config');
-    if (!config.RDP_GATEWAY_URL) return send(503, { error: 'Passerelle IronRDP non configurée' });
+  // Jeton de session RDCleanPath natif à usage unique pour la connexion directe en 1 clic.
+  router.post(/^\/api\/hosts\/([\w-]+)\/rdp-session$/, async ({ req, send, sid, params: [id] }) => {
+    const rdpgw = require('../rdpgw');
     const host = findHost(id);
     if (!host || host.kind !== 'rdp') return send(404, { error: 'Bureau RDP introuvable' });
     let ip;
     try { ip = await resolveTarget(host.address); }
     catch (e) { return send(403, { error: e.message || 'Adresse du serveur refusée' }); }
-    const destination = `${ip}:${host.port || 3389}`;
-    const base = config.RDP_GATEWAY_URL;
-    const auth = config.RDP_GATEWAY_USER
-      ? 'Basic ' + Buffer.from(`${config.RDP_GATEWAY_USER}:${config.RDP_GATEWAY_PASS}`).toString('base64')
-      : null;
-    try {
-      const appRes = await fetch(`${base}/jet/webapp/app-token`, {
-        method: 'POST',
-        signal: AbortSignal.timeout(10000),
-        headers: { 'content-type': 'application/json', ...(auth && { authorization: auth }) },
-        body: JSON.stringify({ content_type: 'WEBAPP', subject: config.RDP_GATEWAY_USER || 'cometssh', lifetime: 120 }),
-      });
-      if (!appRes.ok) return send(502, { error: `Passerelle IronRDP : erreur app-token (${appRes.status})` });
-      const appToken = (await appRes.text()).trim();
-      const sessRes = await fetch(`${base}/jet/webapp/session-token`, {
-        method: 'POST',
-        signal: AbortSignal.timeout(10000),
-        headers: { 'content-type': 'application/json', authorization: `Bearer ${appToken}` },
-        body: JSON.stringify({
-          content_type: 'ASSOCIATION',
-          protocol: 'rdp',
-          destination,
-          session_id: crypto.randomUUID(),
-          lifetime: 120,
-        }),
-      });
-      if (!sessRes.ok) return send(502, { error: `Passerelle IronRDP : erreur session-token (${sessRes.status})` });
-      const token = (await sessRes.text()).trim();
-      let s = {};
-      try { s = unsealHost(host); } catch {}
-      audit(req, 'connexion IronRDP', host.name);
-      send(200, {
-        token,
-        destination,
-        username: host.username || '',
-        domain: host.domain || '',
-        password: s.rdpPassword || '',
-        wsPath: '/jet/rdp',
-      });
-    } catch (e) {
-      send(502, { error: `Passerelle IronRDP injoignable : ${e.message}` });
-    }
+    const port = host.port || 3389;
+    const destination = `${ip}:${port}`;
+    const token = rdpgw.issueToken({ sid, ip, port, servername: host.address, destination });
+    let s = {};
+    try { s = unsealHost(host); } catch {}
+    audit(req, 'connexion IronRDP', host.name);
+    send(200, {
+      token,
+      destination,
+      username: host.username || '',
+      domain: host.domain || '',
+      password: s.rdpPassword || '',
+      wsPath: '/jet/rdp',
+    });
   });
 
   router.delete(ONE, ({ req, send, params: [id] }) => {
