@@ -1509,7 +1509,7 @@ html.no-glow-hosts .st-state.on i{box-shadow:none}
 .st-50{position:absolute;right:0;top:calc(50% - 15px);font:10px var(--mono);color:var(--text3)}
 .st-dot{position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--bg1)}
 .st-cross{position:absolute;top:0;bottom:0;width:1px;background:var(--line3);pointer-events:none}
-.st-ctip,.st-tip{position:absolute;display:grid;gap:1px;padding:6px 9px;border-radius:8px;background:var(--bg3);border:1px solid var(--line2);box-shadow:var(--pop);pointer-events:none;white-space:nowrap;z-index:5}
+.st-ctip,.st-tip{position:absolute;display:grid;gap:1px;width:max-content;padding:6px 9px;border-radius:8px;background:var(--bg3);border:1px solid var(--line2);box-shadow:var(--pop);pointer-events:none;white-space:nowrap;z-index:5}
 .st-ctip[hidden],.st-tip[hidden],.st-cross[hidden]{display:none}
 .st-ctip{bottom:calc(100% + 6px);translate:-50% 0}
 .st-ctip strong,.st-tip strong{font-size:13px;font-weight:600;color:var(--text)}

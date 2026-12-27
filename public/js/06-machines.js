@@ -227,7 +227,9 @@ function renderQuick() {
       el('div', { className: 'qtop' }, avatar(h, 'av qav'),
         el('span', { className: 'hl' }, el('span', { className: 'hn', textContent: h.name }), el('span', { className: 'hs', textContent: sub(h) })),
         el('span', { className: 'dot' })),
-      el('div', { className: 'qacts' }, button('terminal', 'Terminal', () => open(h), 'sm'), button('folder', 'Fichiers', () => openFiles(h), 'sm')));
+      el('div', { className: 'qacts' }, ...(isRdpHost(h)
+        ? [button('monitor', 'RDP', () => openRdp(h), 'sm')]
+        : [button('terminal', 'Terminal', () => open(h), 'sm'), button('folder', 'Fichiers', () => openFiles(h), 'sm')])));
     card.style.setProperty('--d', i * 45 + 'ms');
     card.dataset.host = h.id;
     return card;
