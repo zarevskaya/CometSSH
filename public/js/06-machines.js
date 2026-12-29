@@ -118,12 +118,14 @@ function authBadge(h) {
     b.setAttribute('aria-label', label); b.setAttribute('role', 'img');
     return b;
   }
-  const sudo = h.hasSudoPassword ? ' · mot de passe sudo enregistré' : '';
-  const [ico, cls, label] = h.hasAppKey ? ['keygen', 'key', 'Connexion par la clé CometSSH' + sudo] : h.hasKey ? ['key', 'key', (h.hasPassword ? 'Connexion par clé SSH (mot de passe aussi enregistré)' : 'Connexion par clé SSH') + sudo]
-    : h.hasPassword ? ['password', 'pw', 'Connexion par mot de passe' + sudo] : ['alert', 'none', 'Identifiants à compléter : ouvrez « Modifier »'];
+  const [ico, cls, label] = h.hasAppKey ? ['keygen', 'key', 'Connexion par la clé CometSSH'] : h.hasKey ? ['key', 'key', h.hasPassword ? 'Connexion par clé SSH (mot de passe aussi enregistré)' : 'Connexion par clé SSH']
+    : h.hasPassword ? ['password', 'pw', 'Connexion par mot de passe'] : ['alert', 'none', 'Identifiants à compléter : ouvrez « Modifier »'];
   const b = el('span', { className: 'au ' + cls, title: label }, icon(ico));
   b.setAttribute('aria-label', label); b.setAttribute('role', 'img');
-  return b;
+  if (!h.hasSudoPassword) return b;
+  const sudoTag = el('span', { className: 'au-sudo', title: 'Mot de passe sudo enregistré', textContent: 'sudo' });
+  sudoTag.setAttribute('aria-label', 'Mot de passe sudo enregistré');
+  return [b, sudoTag];
 }
 function hostRow(h) {
   const mode = openModeOf(h);
@@ -306,7 +308,11 @@ function hostFormKit(formEl, noteEl, { data = null, stored = () => null } = {}) 
   let setAppUser = null;   // met à jour le nom d'utilisateur dans le panneau « Clé CometSSH »
   function setAuth(mode) {
     for (const b of formEl.querySelectorAll('[data-auth]')) b.setAttribute('aria-pressed', b.dataset.auth === mode);
-    for (const x of formEl.querySelectorAll('[data-fields]')) x.hidden = x.dataset.fields !== mode;
+    for (const x of formEl.querySelectorAll('[data-fields]')) {
+      const hide = x.dataset.fields !== mode;
+      x.hidden = hide;
+      for (const inp of x.querySelectorAll('input, textarea')) inp.disabled = hide;
+    }
     const h = stored(), clrPw = formEl.querySelector('#clearPassword');
     if (clrPw) clrPw.hidden = !h?.hasPassword || mode === 'app';
     if (mode === 'app') {
@@ -470,7 +476,7 @@ function editHost(h = null) {
   $('#clearPassword').hidden = !h?.hasPassword;
   $('#clearKey').hidden = !h?.hasKey;
   $('#clearSudoPassword').hidden = !h?.hasSudoPassword;
-  hostKit.setAuth(h?.hasAppKey ? 'app' : h?.hasKey && !h.hasPassword ? 'key' : 'password');
+  hostKit.setAuth(h?.hasAppKey ? 'app' : h?.hasKey ? 'key' : 'password');
   $('#hostError').textContent = '';
   showFp();
   if (h) hostKit.offerTest();

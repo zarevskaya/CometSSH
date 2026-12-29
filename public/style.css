@@ -356,6 +356,7 @@ input[type=checkbox]{width:15px;height:15px;padding:0;accent-color:var(--acc);bo
 .au.key{color:var(--acc2);background:rgba(var(--acc-rgb),.12)}
 .au.pw{color:var(--warn);background:rgba(245,176,65,.12)}
 .au.none{color:var(--err);background:rgba(244,98,106,.12)}
+.au-sudo{flex:none;display:inline-flex;align-items:center;height:15px;padding:0 4px;border-radius:4px;font:600 9px/1 var(--mono);letter-spacing:.02em;color:var(--text3);background:var(--bg3);box-shadow:inset 0 0 0 1px var(--line)}
 .hacts{position:absolute;left:52px;bottom:8px;display:flex;align-items:center;gap:2px;padding:2px;border-radius:9px;
   background:rgba(255,255,255,.025);box-shadow:inset 0 0 0 1px var(--line);transition:background .18s,box-shadow .18s}
 .host:hover .hacts,.host:focus-within .hacts,.host.cur .hacts,.host.ctx .hacts{background:var(--bg1);box-shadow:inset 0 0 0 1px var(--line2)}

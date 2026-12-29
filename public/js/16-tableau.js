@@ -227,7 +227,7 @@ function paintStats() {
 
   const tile = (ico, label, value, subText, cls = '') => el('div', { className: 'st-tile ' + cls },
     el('span', { className: 'st-tl' }, icon(ico), label), el('strong', { textContent: value }), el('small', { textContent: subText }));
-  const keys = sshList.filter(h => h.hasKey).length;
+  const keys = sshList.filter(h => h.hasKey || h.hasAppKey).length;
   const b = dash.data?.bastion;
   const kpis = el('div', { className: 'st-kpis' },
     tile('server', 'Serveurs', nf.format(sshList.length), sshList.length ? `${keys} par clé · ${sshList.length - keys} par mot de passe` : 'Aucun pour l’instant', 'st-main'),
