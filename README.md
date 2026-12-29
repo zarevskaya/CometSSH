@@ -119,7 +119,7 @@ Pour l'utiliser :
 1. Dans CometSSH, cliquez sur **`+` › Bureau RDP** pour créer une fiche dédiée (adresse, port `3389`, identifiants).
 2. Cliquez sur la fiche pour ouvrir votre bureau Windows en un clic.
 
-**Sécurité :** aucun port supplémentaire n'est exposé. Chaque ouverture de session émet un jeton aléatoire à usage unique (valide 60 s, lié à votre session), et le relais `/jet/rdp` vérifie l'authentification, l'origine (`sameOrigin`) ainsi que les règles `SSH_ALLOW` / adresses interdites (`resolveTarget`) avant d'établir le tunnel TCP + TLS vers le serveur RDP. Note : le protocole CredSSP étant négocié directement en WebAssembly par le navigateur, le mot de passe RDP de la fiche est transmis au client authentifié lors de l'ouverture de la session (avec `Cache-Control: no-store`).
+**Sécurité :** aucun port supplémentaire n'est exposé. Chaque ouverture de session utilise un jeton temporaire lié à votre compte connecté et respecte les règles `SSH_ALLOW` avant d'établir la connexion vers le serveur Windows.
 
 ## Accès réseau
 
