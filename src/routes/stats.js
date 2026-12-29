@@ -35,12 +35,14 @@ module.exports = router => {
   router.get(/^\/api\/stats\/host\/([\w-]+)$/, async ({ send, sid, params: [id] }) => {
     const host = findHost(id);
     if (!host) return send(404, { error: 'Serveur introuvable' });
+    if (host.kind === 'rdp') return send(400, { error: 'Statistiques réservées aux serveurs SSH' });
     try { send(200, await stats.metrics(sid, host)); } catch (e) { send(502, { error: e.message }); }
   });
 
   router.get(/^\/api\/stats\/host\/([\w-]+)\/security$/, async ({ send, q, sid, params: [id] }) => {
     const host = findHost(id);
     if (!host) return send(404, { error: 'Serveur introuvable' });
+    if (host.kind === 'rdp') return send(400, { error: 'Analyse réservée aux serveurs SSH' });
     const force = q.get('force') === '1';
     try { send(200, acked(host.id, await stats.security(sid, host, force))); } catch (e) { send(502, { error: e.message }); }
   });
@@ -49,6 +51,7 @@ module.exports = router => {
   router.post(/^\/api\/stats\/host\/([\w-]+)\/ack$/, ({ req, send, body, params: [id] }) => {
     const host = findHost(id), last = host && stats.lastSecurity(host.id);
     if (!host) return send(404, { error: 'Serveur introuvable' });
+    if (host.kind === 'rdp') return send(400, { error: 'Analyse réservée aux serveurs SSH' });
     if (!last) return send(409, { error: 'Analysez de nouveau ce serveur, puis réessayez' });
     const key = typeof body.key === 'string' ? body.key.slice(0, 200) : '';
     const f = last.findings.find(x => x.key && x.key === key);

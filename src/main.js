@@ -128,6 +128,7 @@ function shutdown(signal) {
   console.log(`${signal} reçu : arrêt de CometSSH…`);
   server.close();
   terminal.closeAll();
+  rdpgw.closeAll();
   sftp.closeAll();
   flushLog();
   setTimeout(() => process.exit(0), 1500).unref();   // laisse partir les derniers messages

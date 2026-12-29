@@ -71,7 +71,7 @@ function openRdp(host) {
 
   let rdp = null, session = null, dead = false, ready = false, resizeTimer = null;
 
-  function setStatus(state, title, sub = '') {
+  function setStatus(state, title, detail = '') {
     t.state = state;
     t.tab.dataset.state = state;
     dot.dataset.state = state;
@@ -80,7 +80,7 @@ function openRdp(host) {
     overlay.querySelector('.rdp-spin').hidden = state !== 'wait';
     overlay.querySelector('.rdp-retry').hidden = state !== 'off';
     statusText.textContent = title;
-    statusSub.textContent = sub;
+    statusSub.textContent = detail;
     refreshDots();
   }
 

@@ -17,6 +17,7 @@ const auth = require('../auth');
 const appkey = require('../appkey');
 const { confirmed } = require('../confirm');
 const { SETTINGS, OPEN_MODES } = require('./settings');
+const { rdpHostFields } = require('./hosts');
 const { cleanLook } = require('../look');
 const { validId } = require('../util');
 const notifyRoutes = require('./notify');
@@ -57,7 +58,11 @@ async function build({ chosen, settings, notifyView, withSecrets, sealAll, passp
   if (settings) out.settings = Object.fromEntries(Object.keys(SETTINGS).filter(k => db.settings[k] !== undefined)
     .map(k => [k, SETTINGS[k].export ? SETTINGS[k].export() : db.settings[k]]).filter(([, v]) => v !== undefined));
   if (chosen) {
-    out.hosts = chosen.map(h => ({ id: h.id, name: h.name, group: h.group || '', address: h.address, port: h.port, username: h.username, ...(h.fp && { fp: h.fp }), ...(h.open && { open: h.open }), ...(h.look && { look: h.look }) }));
+    out.hosts = chosen.map(h => ({
+      id: h.id, name: h.name, group: h.group || '', address: h.address, port: h.port, username: h.username,
+      ...(h.kind === 'rdp' && { kind: 'rdp', ...(h.domain && { domain: h.domain }) }),
+      ...(h.fp && { fp: h.fp }), ...(h.open && { open: h.open }), ...(h.look && { look: h.look }),
+    }));
     if (withSecrets) {
       const secrets = Object.fromEntries(chosen.map(h => { try { return [h.id, unsealHost(h)]; } catch { return [h.id, {}]; } }));
       if (chosen.some(appkey.usesAppKey) && db.appKey) secrets[APP_KEY] = appkey.exportKey();
@@ -134,10 +139,11 @@ module.exports = router => {
     if (doHosts) {
       if (file.hosts.length > MAX_HOSTS) return send(400, { error: 'Trop de serveurs dans ce fichier' });
       for (const [i, h] of file.hosts.entries()) {
-        const fields = h && typeof h === 'object' && hostFields(h);
+        const isRdp = h && typeof h === 'object' && h.kind === 'rdp';
+        const fields = h && typeof h === 'object' && (isRdp ? rdpHostFields(h) : hostFields(h));
         if (!fields) return send(400, { error: `Serveur n° ${i + 1} invalide dans le fichier` });
         incoming.push({ i, ref: validId(h.id) ? h.id : null,   // identifiant repris seulement s'il est au format habituel (F1)
-           fields, fp: FP.test(h.fp) ? h.fp : undefined, open: OPEN_MODES.includes(h.open) ? h.open : undefined, look: cleanLook(h.look) || undefined, secret: {} });
+           fields, fp: !isRdp && FP.test(h.fp) ? h.fp : undefined, open: OPEN_MODES.includes(h.open) ? h.open : undefined, look: cleanLook(h.look) || undefined, secret: {} });
       }
     }
     // Phrase de passe : pour les identifiants des serveurs et/ou le jeton et le mot de passe des notifications.
@@ -183,9 +189,10 @@ module.exports = router => {
       }
       for (const h of incoming) {
         if (pick && !pick.has(h.i)) { result.skipped++; continue; }
-        const has = hasCredential(h.secret);
-        if (h.secret.appKey && fileKey) { if (takeFileKey) needFileKey = true; else result.appKeyKept = (result.appKeyKept || 0) + 1; }
-        const existing = db.hosts.find(x => sameTarget(x, h.fields));
+        const isRdp = h.fields.kind === 'rdp';
+        const has = isRdp ? !!h.secret.rdpPassword : hasCredential(h.secret);
+        if (!isRdp && h.secret.appKey && fileKey) { if (takeFileKey) needFileKey = true; else result.appKeyKept = (result.appKeyKept || 0) + 1; }
+        const existing = db.hosts.find(x => (x.kind === 'rdp') === isRdp && sameTarget(x, h.fields));
         if (existing) {
           // Déjà là : on ne remplace ses identifiants que si le fichier en apporte.
           if (body.mode !== 'update' && !pick) { result.skipped++; continue; }
@@ -200,7 +207,7 @@ module.exports = router => {
         const id = h.ref && !findHost(h.ref) ? h.ref : crypto.randomUUID();
         db.hosts.push({ id, ...h.fields, ...(h.fp && { fp: h.fp }), ...(h.open && { open: h.open }), ...(h.look && { look: h.look }), secret: sealHost(id, h.secret) });
         result.added++;
-        if (!has) result.incomplete++;
+        if (!isRdp && !has) result.incomplete++;
       }
     }
     if (needFileKey && db.appKey?.public !== fileKey.public) {

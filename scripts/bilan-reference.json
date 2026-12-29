@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-15",
+  "version": "0.8.9",
+  "lignesServeur": 4510,
+  "lignesInterface": 5586,
+  "grosFichiers": [
+    "public/js/12-parametres.js (1176)",
+    "public/style.css (1661)"
+  ],
+  "longuesFonctions": [
+    "openFiles public/js/09-fichiers.js:141 (397)",
+    "openEditor public/js/10-editeur.js:74 (287)",
+    "restorePanel public/js/12-parametres.js:363 (182)",
+    "renderGroups public/js/12-parametres.js:870 (180)"
+  ],
+  "lignesTropLongues": 145,
+  "nomsCommuns": 321,
+  "nomsEnDouble": [],
+  "nomsMasques": [],
+  "aFaire": [],
+  "tests": {
+    "files": 37,
+    "cases": 183
+  },
+  "failles": 0,
+  "enRetard": [
+    "@xterm/addon-fit 0.10.0 → 0.11.0",
+    "@xterm/addon-search 0.15.0 → 0.16.0",
+    "@xterm/xterm 5.5.0 → 6.0.0",
+    "codemirror 5.65.20 → 6.0.2"
+  ]
+}

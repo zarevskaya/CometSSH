@@ -3,7 +3,5 @@ data/
 .env
 .env.*
 !.env.example
-test/
-scripts/
 *.log
 .DS_Store

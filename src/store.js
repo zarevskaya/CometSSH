@@ -7,7 +7,7 @@ const { fatal, validId } = require('./util');
 const { MASTER_KEY } = require('./config');
 const { clientIp } = require('./net');
 
-const DATA = path.resolve(__dirname, '..', 'data');
+const DATA = process.env.DATA_DIR ? path.resolve(process.env.DATA_DIR) : path.resolve(__dirname, '..', 'data');
 const DB = path.join(DATA, 'db.json'), LOG = path.join(DATA, 'log.json');
 const LOG_MAX = 2000;
 

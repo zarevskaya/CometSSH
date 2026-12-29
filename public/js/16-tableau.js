@@ -148,7 +148,7 @@ async function refreshStats(first) {
   clearTimeout(dash.timer);
   try { dash.data = await api('/api/stats?passive=1'); } catch (err) { dash.data = dash.data || { error: err.message }; }
   // Métriques : 4 serveurs à la fois ; un serveur injoignable n'est réessayé que toutes les 30 s.
-  const now = Date.now(), due = hosts.filter(h => !dash.m.get(h.id)?.busy && (dash.m.get(h.id)?.next || 0) <= now);
+  const now = Date.now(), due = hosts.filter(h => !isRdpHost(h) && !dash.m.get(h.id)?.busy && (dash.m.get(h.id)?.next || 0) <= now);
   await pool(due, 4, async h => {
     const cur = dash.m.get(h.id) || {};
     dash.m.set(h.id, { ...cur, busy: true });
@@ -170,7 +170,7 @@ async function refreshStats(first) {
 async function scanAll(force) {
   const btn = $('#stScan');
   busy(btn, true);
-  await pool(hosts.filter(h => !dash.m.get(h.id)?.error), 2, h => scanHost(h, force));
+  await pool(hosts.filter(h => !isRdpHost(h) && !dash.m.get(h.id)?.error), 2, h => scanHost(h, force));
   busy(btn, false);
 }
 async function scanHost(h, force) {
@@ -211,7 +211,8 @@ const SEC_LEVEL = {
 };
 function paintStats() {
   const body = $('#stBody'), keep = body.scrollTop;
-  const sorted = [...hosts].sort((a, b) => byGroup(a, b));
+  const sshList = hosts.filter(h => !isRdpHost(h));
+  const sorted = [...sshList].sort((a, b) => byGroup(a, b));
   const ms = sorted.map(h => dash.m.get(h.id) || {});
   const online = ms.filter(m => m.data).length, down = ms.filter(m => m.error).length;
   const ev = dash.data?.events || [], day = 86400e3, now = Date.now();
@@ -226,11 +227,11 @@ function paintStats() {
 
   const tile = (ico, label, value, subText, cls = '') => el('div', { className: 'st-tile ' + cls },
     el('span', { className: 'st-tl' }, icon(ico), label), el('strong', { textContent: value }), el('small', { textContent: subText }));
-  const keys = hosts.filter(h => h.hasKey).length;
+  const keys = sshList.filter(h => h.hasKey).length;
   const b = dash.data?.bastion;
   const kpis = el('div', { className: 'st-kpis' },
-    tile('server', 'Serveurs', nf.format(hosts.length), hosts.length ? `${keys} par clé · ${hosts.length - keys} par mot de passe` : 'Aucun pour l’instant', 'st-main'),
-    tile('plug', 'En ligne', `${online}/${hosts.length}`, down ? `${down} injoignable${down > 1 ? 's' : ''}` : 'Tous répondent', down ? 'warn' : ''),
+    tile('server', 'Serveurs', nf.format(sshList.length), sshList.length ? `${keys} par clé · ${sshList.length - keys} par mot de passe` : 'Aucun pour l’instant', 'st-main'),
+    tile('plug', 'En ligne', `${online}/${sshList.length}`, down ? `${down} injoignable${down > 1 ? 's' : ''}` : 'Tous répondent', down ? 'warn' : ''),
     tile('terminal', 'Terminaux ouverts', nf.format(b?.terminals ?? 0), `${b?.sessions ?? 0} session${(b?.sessions ?? 0) > 1 ? 's' : ''} web active${(b?.sessions ?? 0) > 1 ? 's' : ''}`),
     tile('shield', 'Tentatives refusées · 24 h', nf.format(refused24 + sshFails), `${refused24} sur CometSSH · ${sshFails} sur les serveurs`, refused24 + sshFails ? 'warn' : ''),
     tile(worst === 'ok' ? 'check' : 'alert', 'Sécurité', worst === 'bad' ? 'Alerte' : alerts ? 'À surveiller' : 'RAS',
@@ -249,7 +250,7 @@ function paintStats() {
     dash.els.kpis.replaceWith(kpis); dash.els.kpis = kpis;
   }
   const { grid, cards } = dash.els;
-  if (!hosts.length) grid.replaceChildren(el('p', { className: 'help', textContent: 'Ajoutez un serveur pour voir ses statistiques.' }));
+  if (!sshList.length) grid.replaceChildren(el('p', { className: 'help', textContent: 'Ajoutez un serveur pour voir ses statistiques.' }));
   else {
     // Une carte n'est refaite que si ses données ont changé ; l'ordre suit la liste.
     const next = sorted.map((h, i) => {
@@ -272,7 +273,7 @@ function paintStats() {
       return node;
     });
     if (next.some((n, i) => grid.children[i] !== n) || grid.children.length !== next.length) grid.replaceChildren(...next);
-    for (const id of cards.keys()) if (!hosts.some(h => h.id === id)) cards.delete(id);
+    for (const id of cards.keys()) if (!sshList.some(h => h.id === id)) cards.delete(id);
   }
   // Sécurité : redessinée seulement quand une analyse, un évènement ou un blocage change.
   const secSig = JSON.stringify([ev.length, (dash.data?.blocked || []).length, sorted.map(h => { const x = dash.sec.get(h.id) || {}; return [h.id, x.busy, x.error, x.data?.at, x.data?.findings?.map(f => f.resolved || 0).join(), dash.m.get(h.id)?.error ? 1 : 0]; })]);

@@ -82,19 +82,21 @@ module.exports = router => {
   router.put(ONE, ({ req, send, body, sid, params: [id] }) => {
     const host = findHost(id);
     if (!host) return send(404);
-    if (host.kind === 'rdp' || body.kind === 'rdp') {
+    if (host.kind === 'rdp') {
       const fields = rdpHostFields(body);
       if (!fields) return send(400, { error: 'Champs invalides : nom, adresse et port RDP (1-65535) requis' });
       fields.group = canonicalGroup(fields.group, db.settings.groups);
-      hostChanged(host.id);
+      const moved = !sameTarget(host, fields) || (host.domain || '') !== (fields.domain || '');
       let old = {};
-      try { old = unsealHost(host); } catch {}
+      if (!moved) { try { old = unsealHost(host); } catch {} }
       const secret = mergeSecret(old, body);
+      hostChanged(host.id);
       Object.assign(host, fields, { secret: sealHost(host.id, secret) });
       delete host.fp;
       save(); audit(req, 'bureau RDP modifié', host.name);
       return send(200, publicHost(host));
     }
+    if (body.kind === 'rdp') return send(400, { error: 'Impossible de convertir un serveur SSH en bureau RDP' });
     const fields = hostFields(body), fp = fields && fpOf(sid, fields, body);
     if (!fields) return send(400, BAD_FIELDS);
     fields.group = canonicalGroup(fields.group, db.settings.groups);
@@ -172,6 +174,7 @@ module.exports = router => {
   router.post(/^\/api\/hosts\/([\w-]+)\/probe-fp$/, async ({ req, send, sid, params: [id] }) => {
     const host = findHost(id);
     if (!host) return send(404);
+    if (host.kind === 'rdp') return send(400, { error: 'Opération réservée aux serveurs SSH' });
     if (!probeAllowed(sid)) return send(429, TOO_MANY_PROBES);
     const p = await probeFingerprint(host);
     if (!p.ok) return send(502, { error: `Serveur injoignable : ${p.error}` });
@@ -183,6 +186,7 @@ module.exports = router => {
     const { req, send, body, sid, params: [id] } = ctx;
     const host = findHost(id);
     if (!host) return send(404);
+    if (host.kind === 'rdp') return send(400, { error: 'Opération réservée aux serveurs SSH' });
     if (!FP.test(body.fp || '') || !wasSeen(sid, host, body.fp))
       return send(400, { error: 'Empreinte inconnue : cliquez d’abord sur « Vérifier l’empreinte »' });
     if (!await confirmed(ctx)) return;
@@ -196,6 +200,7 @@ module.exports = router => {
     const rdpgw = require('../rdpgw');
     const host = findHost(id);
     if (!host || host.kind !== 'rdp') return send(404, { error: 'Bureau RDP introuvable' });
+    if (!probeAllowed(sid)) return send(429, TOO_MANY_PROBES);
     let ip;
     try { ip = await resolveTarget(host.address); }
     catch (e) { return send(403, { error: e.message || 'Adresse du serveur refusée' }); }
@@ -224,3 +229,4 @@ module.exports = router => {
     send(200);
   });
 };
+module.exports.rdpHostFields = rdpHostFields;

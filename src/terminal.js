@@ -32,7 +32,7 @@ function attach(server) {
     try { url = new URL(req.url, 'http://x'); } catch { return socket.destroy(); }
     if (url.pathname !== '/ws') return;
     const host = findHost(url.searchParams.get('host'));
-    if (!req.headers.origin || !hostAllowed(req) || !sameOrigin(req) || !sessions.authed(req) || !host)
+    if (!req.headers.origin || !hostAllowed(req) || !sameOrigin(req) || !sessions.authed(req) || !host || host.kind === 'rdp')
       return socket.destroy();
     wss.handleUpgrade(req, socket, head, ws => terminal(ws, req, host, url.searchParams));
   });

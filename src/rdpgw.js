@@ -53,10 +53,10 @@ function readTlv(buf, offset) {
     len = first;
   } else {
     const count = first & 0x7f;
-    if (count === 0 || count > 4 || offset + count > buf.length) throw new Error('Longueur DER invalide');
-    for (let i = 0; i < count; i++) len = (len << 8) | buf[offset++];
+    if (count === 0 || count > 3 || offset + count > buf.length) throw new Error('Longueur DER invalide');
+    for (let i = 0; i < count; i++) len = len * 256 + buf[offset++];
   }
-  if (offset + len > buf.length) throw new Error('Contenu DER tronqué');
+  if (len < 0 || len > buf.length - offset) throw new Error('Contenu DER tronqué');
   return { tag, value: buf.subarray(offset, offset + len), next: offset + len };
 }
 
@@ -87,6 +87,7 @@ function decodeRequest(buf) {
   let pos = 0;
   while (pos < outer.value.length) {
     const field = readTlv(outer.value, pos);
+    if (field.next <= pos) throw new Error('DER invalide');
     pos = field.next;
     if (field.tag === 0xa0) req.version = readDerInt(field.value);
     else if (field.tag === 0xa2) req.destination = readDerUtf8(field.value);
@@ -275,7 +276,12 @@ function handleClient(ws, sid) {
   ws.on('message', async (data) => {
     const buf = Buffer.isBuffer(data) ? data : Buffer.from(data);
     if (state === 'relay') {
-      if (entry.tlsSock && !entry.tlsSock.destroyed) entry.tlsSock.write(buf);
+      if (entry.tlsSock && !entry.tlsSock.destroyed) {
+        if (!entry.tlsSock.write(buf) && ws._socket && !ws._socket.destroyed) {
+          ws._socket.pause();
+          entry.tlsSock.once('drain', () => { if (!ws._socket?.destroyed) ws._socket?.resume(); });
+        }
+      }
       return;
     }
     if (state !== 'handshake') return;
@@ -308,8 +314,19 @@ function handleClient(ws, sid) {
       tlsSock.on('timeout', cleanup);
       tlsSock.on('error', cleanup);
       tlsSock.on('close', cleanup);
+      let tlsPaused = false;
       tlsSock.on('data', chunk => {
-        if (ws.readyState === WebSocket.OPEN) ws.send(chunk, { binary: true });
+        if (ws.readyState !== WebSocket.OPEN) return;
+        ws.send(chunk, { binary: true }, () => {
+          if (tlsPaused && !tlsSock.destroyed && ws.bufferedAmount < 1 << 18) {
+            tlsPaused = false;
+            tlsSock.resume();
+          }
+        });
+        if (!tlsPaused && ws.bufferedAmount > 1 << 20) {
+          tlsPaused = true;
+          tlsSock.pause();
+        }
       });
 
       const resp = encodeResponse({ x224Confirm, certChain, serverAddr: tok.destination });
@@ -321,10 +338,20 @@ function handleClient(ws, sid) {
   });
 }
 
+function closeAll() {
+  tokens.clear();
+  for (const [ws, entry] of [...active.entries()]) {
+    active.delete(ws);
+    try { entry.tlsSock?.destroy(); } catch {}
+    try { ws.close(1012, 'Redémarrage'); } catch {}
+  }
+}
+
 module.exports = {
   enabled,
   issueToken,
   attachUpgrade,
+  closeAll,
   // Exportés pour les tests unitaires ASN.1 DER & handshake TLS
   VERSION_1,
   decodeRequest,

@@ -18,7 +18,7 @@ const view = () => {
     email: { enabled: !!e.enabled, host: e.host || '', port: e.port || 587, security: e.security || 'auto', user: e.user || '',
       from: e.from || '', to: e.to || [], hasPassword: !!notify.mailPassword() },
     ntfy: { enabled: !!nf.enabled, url: nf.url || '', hasToken: !!notify.ntfyToken() },
-    discord: { enabled: !!dc.enabled, url: dc.url || '' },
+    discord: { enabled: !!dc.enabled, hasUrl: !!notify.discordUrl() },
     status: monitor.status(),
   };
 };
@@ -80,13 +80,14 @@ function backupView() {
   return { gotify: { enabled: !!c.enabled, url: c.url || '' }, events: notify.events(),
     email: { enabled: !!e.enabled, host: e.host || '', port: e.port || 587, security: e.security || 'auto', user: e.user || '', from: e.from || '', to: e.to || [] },
     ntfy: { enabled: !!nf.enabled, url: nf.url || '' },
-    discord: { enabled: !!dc.enabled, url: dc.url || '' } };
+    discord: { enabled: !!dc.enabled } };
 }
 function backupSecrets() {
-  const s = {}, t = notify.token(), p = notify.mailPassword(), nt = notify.ntfyToken();
+  const s = {}, t = notify.token(), p = notify.mailPassword(), nt = notify.ntfyToken(), du = notify.discordUrl();
   if (t) s.token = t;
   if (p) s.password = p;
   if (nt) s.ntfyToken = nt;
+  if (du) s.discordUrl = du;
   return s;
 }
 /* Réglages d'une sauvegarde → { patch } pour notify.setConfig, ou { error }. Mêmes contrôles que Paramètres › Notifications.
@@ -139,17 +140,22 @@ function fromBackup(n, secrets = {}) {
   }
   if (n.discord !== undefined) {
     if (!isObject(n.discord) || typeof n.discord.enabled !== 'boolean') return bad('Discord');
-    const url = n.discord.url === '' || n.discord.url == null ? '' : notify.cleanUrl(n.discord.url);
-    if (url === null) return bad('adresse Discord');
-    if (n.discord.enabled && !url) return bad('Discord activé sans adresse');
-    patch.discord = { enabled: n.discord.enabled, url };
+    const rawUrl = secrets.discordUrl !== undefined ? secrets.discordUrl : n.discord.url;
+    const dp = { enabled: n.discord.enabled };
+    if (rawUrl !== undefined) {
+      const url = rawUrl === '' || rawUrl == null ? '' : notify.cleanUrl(rawUrl);
+      if (url === null) return bad('adresse Discord');
+      dp.url = url;
+    }
+    patch.discord = dp;
   }
   return { patch };
 }
-// Ce qui reste à ressaisir après une restauration : 'token' (Gotify), 'password' (compte d'envoi des e-mails).
+// Ce qui reste à ressaisir après une restauration : 'token' (Gotify), 'password' (compte d'envoi des e-mails), 'discordUrl' (Discord).
 const missingSecrets = () => [
   notify.config()?.enabled && notify.config().url && !notify.token() && 'token',
   notify.email()?.enabled && notify.email().user && !notify.mailPassword() && 'password',
+  notify.discordCfg()?.enabled && !notify.discordUrl() && 'discordUrl',
 ].filter(Boolean);
 
 let lastTest = 0;
@@ -206,8 +212,8 @@ module.exports = router => {
     if (body.discord !== undefined) {
       if (!isObject(body.discord)) return send(400, { error: 'Réglages Discord invalides' });
       const dp = {};
-      if (body.discord.url !== undefined) {
-        const u = body.discord.url === '' ? '' : notify.cleanUrl(body.discord.url);
+      if (body.discord.url !== undefined && body.discord.url !== '') {
+        const u = notify.cleanUrl(body.discord.url);
         if (u === null) return send(400, { error: 'URL de webhook Discord invalide (https:// requis)', field: 'discordUrl' });
         dp.url = u;
       }
@@ -215,7 +221,7 @@ module.exports = router => {
         if (typeof body.discord.enabled !== 'boolean') return send(400, { error: 'Valeur invalide' });
         dp.enabled = body.discord.enabled;
       }
-      const nextD = { url: dp.url ?? curDiscord.url ?? '', enabled: dp.enabled ?? !!curDiscord.enabled };
+      const nextD = { url: dp.url ?? notify.discordUrl(), enabled: dp.enabled ?? !!curDiscord.enabled };
       if (nextD.enabled && !nextD.url) return send(400, { error: 'Indiquez l’URL du webhook Discord en https://', field: 'discordUrl' });
       patch.discord = dp;
     }
@@ -231,7 +237,7 @@ module.exports = router => {
       || ['host', 'port', 'security', 'user', 'from'].some(k => em[k] !== undefined && em[k] !== curMail[k])
       || (em.to && !sameList(em.to, curMail.to || [])));
     const ntfyWeaker = notify.ntfyActive() && (nf.enabled === false || (nf.url !== undefined && nf.url !== curNtfy.url) || (nf.token !== undefined && nf.token !== notify.ntfyToken()));
-    const discordWeaker = notify.discordActive() && (dc.enabled === false || (dc.url !== undefined && dc.url !== curDiscord.url));
+    const discordWeaker = notify.discordActive() && (dc.enabled === false || (dc.url !== undefined && dc.url !== notify.discordUrl()));
     const eventsWeaker = notify.active() && patch.events && notify.EVENTS.some(k => ev[k] && patch.events[k] === false);
     if (gotifyWeaker || mailWeaker || ntfyWeaker || discordWeaker || eventsWeaker) {
       if (body.current === undefined) return send(403, { error: 'Confirmez votre identité', confirm: true });
@@ -277,7 +283,7 @@ module.exports = router => {
       r = await notify.ntfy({ ...msg, title: 'CometSSH : essai réussi' }, url, tok);
       audit(req, r.ok ? 'notification ntfy d’essai envoyée' : 'notification ntfy d’essai échouée');
     } else if (body.channel === 'discord') {
-      const rawUrl = body.discord?.url ?? notify.discordCfg()?.url;
+      const rawUrl = body.discord?.url || notify.discordUrl();
       const url = rawUrl ? notify.cleanUrl(rawUrl) : null;
       if (!url) return send(400, { error: 'URL de webhook Discord invalide (https:// requis)', field: 'discordUrl' });
       r = await notify.discord({ ...msg, title: 'CometSSH : essai réussi' }, url);

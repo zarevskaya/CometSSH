@@ -23,12 +23,13 @@ const email = () => db.notify?.email || null;
 const ntfyCfg = () => db.notify?.ntfy || null;
 const ntfyToken = () => opened(db.notify?.ntfy?.secret, 'token');
 const discordCfg = () => db.notify?.discord || null;
+const discordUrl = () => opened(db.notify?.discord?.secret, 'url') || db.notify?.discord?.url || '';
 
 const gotifyActive = () => !!(db.notify?.enabled && db.notify.url && token());
 const emailReady = e => !!(e?.host && e.port && e.from && e.to?.length);
 const emailActive = () => !!(email()?.enabled && emailReady(email()) && (!email().user || mailPassword()));
 const ntfyActive = () => !!(ntfyCfg()?.enabled && ntfyCfg().url && isHttps(ntfyCfg().url));
-const discordActive = () => !!(discordCfg()?.enabled && discordCfg().url && isHttps(discordCfg().url));
+const discordActive = () => !!(discordCfg()?.enabled && discordUrl() && isHttps(discordUrl()));
 const active = () => gotifyActive() || emailActive() || ntfyActive() || discordActive();
 
 /* ---------- Validation ---------- */
@@ -133,7 +134,7 @@ async function ntfy({ title, message, priority = 5 }, url = ntfyCfg()?.url, tok 
 }
 
 // Envoie un message via Webhook Discord (HTTPS obligatoire).
-async function discord({ title, message, priority = 5 }, url = discordCfg()?.url) {
+async function discord({ title, message, priority = 5 }, url = discordUrl()) {
   if (!url) return { ok: false, error: 'Discord n’est pas configuré' };
   if (!isHttps(url)) return { ok: false, error: 'Le webhook Discord doit être en HTTPS (https://)' };
   const target = await resolveNotifyTarget(new URL(url).hostname);
@@ -198,14 +199,21 @@ function setConfig({ enabled, url, token: tok, events: ev, email: em, ntfy: nf, 
     next.ntfy = n;
   }
   if (dc) {
-    const d = { enabled: false, url: '', ...cur.discord };
-    if (dc.url !== undefined) d.url = dc.url;
+    const d = { enabled: false, ...cur.discord };
+    if (dc.url !== undefined) {
+      d.secret = dc.url ? seal({ url: dc.url }) : undefined;
+      delete d.url;
+    } else if (d.url && !d.secret) {
+      d.secret = seal({ url: d.url });
+      delete d.url;
+    }
     if (dc.enabled !== undefined) d.enabled = dc.enabled;
+    if (!d.secret) delete d.secret;
     next.discord = d;
   }
   db.notify = next;
 }
 
-module.exports = { EVENTS, SECURITY, config, events, token, email, mailPassword, ntfyCfg, ntfyToken, discordCfg,
+module.exports = { EVENTS, SECURITY, config, events, token, email, mailPassword, ntfyCfg, ntfyToken, discordCfg, discordUrl,
   active, gotifyActive, emailActive, ntfyActive, discordActive,
   cleanUrl, isHttps, NOT_HTTPS, validToken, validHost, validAddress, addressList, gotify, mail, ntfy, discord, alert, setConfig };

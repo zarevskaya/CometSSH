@@ -130,9 +130,9 @@ function emailForm(data) {
 
 /* ---------- ntfy ---------- */
 function ntfyForm(data) {
-  const nf = data.ntfy || { url: '', hasToken: false };
-  const ntfyUrl = el('input', { value: nf.url || '', placeholder: 'https://ntfy.sh/mon-topic', spellcheck: false, autocapitalize: 'none', autocomplete: 'off' });
-  const ntfyToken = el('input', { type: 'password', placeholder: nf.hasToken ? 'Jeton enregistré · laissez vide pour le garder' : 'Jeton Bearer (facultatif)', autocomplete: 'off', spellcheck: false });
+  const ntfyData = data.ntfy || { url: '', hasToken: false };
+  const ntfyUrl = el('input', { value: ntfyData.url || '', placeholder: 'https://ntfy.sh/mon-topic', spellcheck: false, autocapitalize: 'none', autocomplete: 'off' });
+  const ntfyToken = el('input', { type: 'password', placeholder: ntfyData.hasToken ? 'Jeton enregistré · laissez vide pour le garder' : 'Jeton Bearer (facultatif)', autocomplete: 'off', spellcheck: false });
   const t = testArea({ ntfyUrl, ntfyToken });
   const values = () => ({ url: ntfyUrl.value.trim(), ...(ntfyToken.value.trim() && { token: ntfyToken.value.trim() }) });
   const testBtn = button('bell', 'Envoyer un essai', () => runTest(testBtn, t, () => ({ channel: 'ntfy', ntfy: values() }),
@@ -150,10 +150,10 @@ function ntfyForm(data) {
 
 /* ---------- Discord ---------- */
 function discordForm(data) {
-  const dc = data.discord || { url: '' };
-  const discordUrl = el('input', { value: dc.url || '', placeholder: 'https://discord.com/api/webhooks/…', spellcheck: false, autocapitalize: 'none', autocomplete: 'off' });
+  const dc = data.discord || { hasUrl: false };
+  const discordUrl = el('input', { type: 'password', placeholder: dc.hasUrl ? 'Webhook enregistré · laissez vide pour le garder' : 'https://discord.com/api/webhooks/…', spellcheck: false, autocapitalize: 'none', autocomplete: 'off' });
   const t = testArea({ discordUrl });
-  const values = () => ({ url: discordUrl.value.trim() });
+  const values = () => ({ ...(discordUrl.value.trim() && { url: discordUrl.value.trim() }) });
   const testBtn = button('bell', 'Envoyer un essai', () => runTest(testBtn, t, () => ({ channel: 'discord', discord: values() }),
     'Envoi d’un message d’essai Discord…', () => 'Message Discord envoyé !'));
   return {
@@ -161,7 +161,7 @@ function discordForm(data) {
       fieldEl('URL du Webhook Discord (HTTPS)', discordUrl),
       el('div', { className: 'row-end nt-test' }, testBtn), t.result, t.err),
     values,
-    filled: () => !!discordUrl.value.trim(),
+    filled: () => !!(discordUrl.value.trim() || dc.hasUrl),
     focus: () => discordUrl.focus(),
     fail: t.fail, clear: t.clear,
   };
@@ -207,7 +207,7 @@ function renderNotify(body) {
     channel({ title: 'ntfy', label: 'ntfy', on: !!(d.ntfy?.enabled && d.ntfy?.url), form: ntfyForm(d),
       text: 'Notifications push légères via ntfy.sh ou votre propre serveur ntfy en HTTPS.',
       patch: (v, on) => ({ ntfy: { ...v, enabled: on } }) }),
-    channel({ title: 'Discord', label: 'Discord', on: !!(d.discord?.enabled && d.discord?.url), form: discordForm(d),
+    channel({ title: 'Discord', label: 'Discord', on: !!(d.discord?.enabled && d.discord?.hasUrl), form: discordForm(d),
       text: 'Alerte directement dans un salon Discord via un Webhook HTTPS.',
       patch: (v, on) => ({ discord: { ...v, enabled: on } }) }));
 
