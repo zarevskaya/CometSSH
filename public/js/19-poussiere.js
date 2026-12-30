@@ -22,10 +22,10 @@ var dust = (() => {   // var : 03-theme.js le teste (typeof) avant sa création,
     fx.sync();
   }
   // L'accueil apparaît ou disparaît (onglet ouvert ou fermé, connexion), un dialogue plein écran s'ouvre, la transparence ou la couleur change.
-  const watch = new MutationObserver(muts => { if (muts.some(m => m.attributeName === 'data-accent')) fx.retint(); update(); });
+  const watch = new MutationObserver(muts => { if (muts.some(m => m.attributeName === 'data-accent' || m.attributeName === 'data-bg')) fx.retint(); update(); });
   watch.observe($('#empty'), { attributes: true, attributeFilter: ['hidden'] });
   watch.observe($('#app'), { attributes: true, attributeFilter: ['hidden'] });
-  watch.observe(html, { attributes: true, attributeFilter: ['class', 'data-accent', 'data-ssh-glass', 'data-sftp-glass', 'data-ssh-anim', 'data-sftp-anim'] });
+  watch.observe(html, { attributes: true, attributeFilter: ['class', 'data-accent', 'data-bg', 'data-ssh-glass', 'data-sftp-glass', 'data-ssh-anim', 'data-sftp-anim'] });
   for (const d of document.querySelectorAll('dialog.page')) watch.observe(d, { attributes: true, attributeFilter: ['open'] });
   new ResizeObserver(() => { if (shown) fx.resize(); }).observe(back);
   addEventListener('pageidlechange', update);

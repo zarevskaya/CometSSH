@@ -20,10 +20,13 @@ const fxValid = id => FX_LIST.some(([k]) => k === id);
 let fxChoice = fxValid(store.get('anim')) ? store.get('anim') : 'ciel';
 let loginFxChoice = fxValid(store.get('loginAnim')) ? store.get('loginAnim') : 'meme';
 const loginFxEffective = () => loginFxChoice === 'meme' ? fxChoice : loginFxChoice;
-// Couleurs du moment : accent clair, blanc cassé, bleu pâle. Relues à chaque changement de couleur d'accent ou mode.
+// Couleurs du moment : ambiance du thème (découplée de la surcharge d'accent), blanc cassé, bleu pâle.
 const fxPalette = () => {
   const isLight = document.documentElement.dataset.mode === 'light';
-  const acc = getComputedStyle(document.documentElement).getPropertyValue(isLight ? '--acc-rgb' : '--acc2-rgb').trim() || '159,211,185';
+  const cs = getComputedStyle(document.documentElement);
+  const acc = cs.getPropertyValue(isLight ? '--amb-rgb' : '--amb2-rgb').trim()
+    || cs.getPropertyValue(isLight ? '--acc-rgb' : '--acc2-rgb').trim()
+    || '159,211,185';
   return { acc, white: isLight ? '30,41,59' : '236,238,240', blue: isLight ? '51,65,85' : '205,220,240' };
 };
 const rnd = (a, b) => a + Math.random() * (b - a);

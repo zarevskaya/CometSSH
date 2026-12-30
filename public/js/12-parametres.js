@@ -1094,7 +1094,7 @@ const SETTINGS = [
 
       // Mode clair/sombre, densité + bouton Réinitialiser
       const resetBtn = button('refresh', 'Réinitialiser', () => {
-        const def = { theme: 'jade', uiMode: 'dark', densite: 'comfortable', ambiance: 'graphite', transparence: 0, animation: 'ciel', fondSombre: 30, fondFlou: 0,
+        const def = { theme: 'auto', uiMode: 'dark', densite: 'comfortable', ambiance: 'graphite', transparence: 0, animation: 'ciel', fondSombre: 30, fondFlou: 0,
           loginTheme: 'meme', loginAnimation: 'meme', transparenceConnexion: 85, loginFondSombre: 30, loginFondFlou: 0, glow: { login: true, hosts: true },
           surface: 'default', bgPreset: 'none', loginBgPreset: 'meme', itemColor: 'accent', progress: 'shimmer' };
         applyTheme(def.theme); applyMode(def.uiMode); applyDensity(def.densite); applyAmbiance(def.ambiance);
@@ -1116,16 +1116,22 @@ const SETTINGS = [
         choice('Densité', 'Affiche plus d’éléments à l’écran en resserrant les marges de la barre latérale, des cartes et des listes.',
           UI_DENSITIES, uiDensity, v => { applyDensity(v); putSet({ densite: v }); })));
 
+      body.append(el('div', { className: 'set-group' },
+        el('div', { className: 'set-row-head' }, el('h3', { textContent: 'Thème visuel' }),
+          el('p', { textContent: '11 thèmes complets (Sombre & Clair) avec leur propre palette, couleur d’accent et ambiance lumineuse.' })),
+        ambiancePicker(id => {
+          applyTheme('auto');
+          paintLoginPrev?.();
+          putSet({ ambiance: id, theme: 'auto' });
+        })));
+
       const pick = el('div', { className: 'theme-pick' }, el('div', { className: 'swatches' }), el('div', { className: 'tp-slot' }));
+      const themeCap = el('p', { className: 'theme-caption' });
       body.append(el('div', { className: 'set-group' },
         el('div', { className: 'set-row-head' }, el('h3', { textContent: 'Couleur d’accent' }),
-          el('p', { textContent: 'Utilisée pour l’interface, la page de connexion, les animations et le curseur des terminaux. Synchronisée sur tous vos appareils.' })),
-        pick));
-      themePicker(pick, id => saved(saveTheme(id)));
-      body.append(el('div', { className: 'set-group' },
-        el('div', { className: 'set-row-head' }, el('h3', { textContent: 'Ambiance (mode sombre)' }),
-          el('p', { textContent: 'Le fond de toute l’application en mode sombre, terminaux compris. Elle se combine avec la couleur d’accent.' })),
-        ambiancePicker(id => saved(saveAmbiance(id)))));
+          el('p', { textContent: 'Utilisée pour les boutons actifs, sélections, liens et le curseur des terminaux. Synchronisée sur tous vos appareils.' })),
+        pick, themeCap));
+      themePicker(pick, id => { paintLoginPrev?.(); saved(saveTheme(id)); });
       body.append(surfaceGroup(saved), itemColorGroup(saved), presetGroup(saved, { onUpdate: () => paintLoginPrev?.() }));
       body.append(wallpaperGroup(saved, { slot: 'app' }));
       if (!quiet) {
@@ -1150,7 +1156,10 @@ const SETTINGS = [
       const loginPrev = el('div', { className: 'login-prev' });
       const paintLoginPrev = (draftName = brand.appName, draftSub = brand.subtitle, draftGlass = loginGlassNow()) => {
         const effTheme = loginThemeId === 'meme' ? appThemeId : loginThemeId;
-        const acc = THEME_SWATCHES[effTheme] || '#57ad87';
+        const ambObj = AMBIANCES.find(([k]) => k === currentAmbiance()) || AMBIANCES[0];
+        const acc = effTheme === 'auto'
+          ? (isLightMode() ? ambObj[6] : ambObj[5])
+          : (THEME_SWATCHES[effTheme] || '#57ad87');
         const opq = quiet ? 1 : (100 - draftGlass) / 100;
         const glowOn = !quiet && glowNow().login;
         const hasWp = !!loginFond.img;
@@ -1202,7 +1211,7 @@ const SETTINGS = [
         el('div', { className: 'grid2' }, fieldEl('Nom de l’application', nameIn), fieldEl('Sous-titre', subIn)),
         el('div', { className: 'row-end' }, el('button', { className: 'btn primary sm', textContent: 'Enregistrer l’identité' })));
 
-      const loginThemeOpts = [['meme', 'Comme l’application'], ...THEMES];
+      const loginThemeOpts = [['meme', 'Comme l’application'], ...EXPLICIT_THEMES];
       const loginThemeSeg = el('div', { className: 'seg wrap', role: 'radiogroup', 'aria-label': 'Couleur de connexion' },
         ...loginThemeOpts.map(([k, lbl]) => {
           const b = el('button', { type: 'button', textContent: lbl, onclick: () => {

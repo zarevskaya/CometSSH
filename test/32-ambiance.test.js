@@ -16,11 +16,13 @@ test('par défaut : graphite (rien ne change pour une installation existante)', 
 test('choix vérifié et enregistré', async () => {
   for (const bad of ['blanc', '', 3, null, '__proto__'])
     assert.strictEqual((await app.api('/api/settings', 'PUT', { ambiance: bad })).status, 400, JSON.stringify(bad));
-  for (const ok of ['nuit', 'moka', 'noir', 'graphite']) {
+  for (const ok of ['nuit', 'moka', 'noir', 'catppuccin', 'gruvbox', 'nord', 'tokyo', 'dracula', 'rose-pine', 'forest', 'graphite']) {
     const r = await app.api('/api/settings', 'PUT', { ambiance: ok });
     assert.strictEqual(r.status, 200); assert.strictEqual(r.data.ambiance, ok);
     assert.strictEqual((await app.api('/api/status')).data.ambiance, ok);
   }
+  const rAuto = await app.api('/api/settings', 'PUT', { theme: 'auto' });
+  assert.strictEqual(rAuto.status, 200); assert.strictEqual(rAuto.data.theme, 'auto');
 });
 
 test('gardé au redémarrage, et repris par la sauvegarde', async () => {

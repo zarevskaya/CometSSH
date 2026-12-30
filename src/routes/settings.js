@@ -5,11 +5,12 @@ const sessions = require('../sessions');
 const { cleanGroups } = require('../look');
 const leave = require('../leave');
 
-const THEMES = ['jade', 'ocean', 'indigo', 'amethyst', 'rose', 'coral', 'amber', 'glacier'];
+const EXPLICIT_THEMES = ['jade', 'ocean', 'indigo', 'amethyst', 'rose', 'coral', 'amber', 'glacier'];
+const THEMES = ['auto', ...EXPLICIT_THEMES];
 const MODES = ['dark', 'light', 'auto'];
 const DENSITIES = ['comfortable', 'compact'];
-// Ambiance : le fond de toute l'application en mode sombre, combiné avec la couleur d'accent. Graphite = l'ambiance d'origine.
-const AMBIANCES = ['graphite', 'nuit', 'moka', 'noir'];
+// Thèmes visuels (Sombre + déclinaison Claire assortie). Graphite = le thème d'origine.
+const AMBIANCES = ['graphite', 'noir', 'nuit', 'moka', 'catppuccin', 'gruvbox', 'nord', 'tokyo', 'dracula', 'rose-pine', 'forest'];
 // Animations de fond (catalogue unifié 11 choix). Ciel = celle d'origine.
 const ANIMATIONS = ['ciel', 'reseau', 'aurore', 'lucioles', 'pluie', 'halo', 'vagues', 'grille', 'prisme', 'neige', 'aucune'];
 const OPEN_MODES = ['term', 'files', 'both', 'split'];
@@ -35,9 +36,9 @@ const fondView = () => ({
   fondConnexion: require('../wallpaper').current('login'),
 });
 const appearanceView = () => ({
-  theme: db.settings.theme || 'jade',
+  theme: THEMES.includes(db.settings.theme) ? db.settings.theme : 'auto',
   uiMode: MODES.includes(db.settings.uiMode) ? db.settings.uiMode : 'dark',
-  ambiance: db.settings.ambiance || 'graphite',
+  ambiance: AMBIANCES.includes(db.settings.ambiance) ? db.settings.ambiance : 'graphite',
   densite: DENSITIES.includes(db.settings.densite) ? db.settings.densite : 'comfortable',
   transparence: db.settings.transparence || 0,
   transparenceConnexion: db.settings.transparenceConnexion ?? 85,

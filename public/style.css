@@ -8,6 +8,7 @@
   --line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.11);--line3:rgba(255,255,255,.2);
   --text:#ededef;--text2:#a1a1aa;--text3:#71717a;
   --acc-a:rgba(var(--acc-rgb),.14);
+  --amb-rgb:var(--acc-rgb);--amb2-rgb:var(--acc2-rgb);
   --ok:#3ecf8e;--warn:#f5b041;--err:#f4626a;
   --r1:8px;--r2:12px;--r3:16px;
   --lift:0 1px 0 rgba(255,255,255,.04) inset,0 10px 30px -12px rgba(0,0,0,.7);
@@ -19,21 +20,110 @@
   --scroll-thumb-hover:color-mix(in srgb,var(--acc) 58%,rgba(148,163,184,.45));
   color-scheme:dark;
 }
-/* Ambiances : le fond de toute l'application (Paramètres › Apparence), combinées avec la couleur d'accent.
-   Graphite est celle d'origine (:root). Toutes restent sombres : les couleurs des messages et du terminal sont faites pour. */
-[data-bg=graphite]{--s0:#09090b;--s1:#0e0e11;--s2:#141417;--s3:#1b1b1f;--s4:#25252b;--term:#0b0b0e;--sky1:#030404;--sky2:#050606;--sky3:#070909;
-  --line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.11);--line3:rgba(255,255,255,.2);--text:#ededef;--text2:#a1a1aa;--text3:#71717a}
-[data-bg=nuit]{--s0:#070b14;--s1:#0b1120;--s2:#101829;--s3:#172034;--s4:#222d44;--term:#0a1020;--sky1:#02040a;--sky2:#040814;--sky3:#070c1c;
-  --line:rgba(170,195,255,.08);--line2:rgba(170,195,255,.13);--line3:rgba(170,195,255,.24);--text:#e6ebf5;--text2:#a3adc2;--text3:#6f7a90}
-[data-bg=moka]{--s0:#0f0b09;--s1:#15100d;--s2:#1c1612;--s3:#251d18;--s4:#322822;--term:#130e0b;--sky1:#060403;--sky2:#0a0705;--sky3:#0f0b08;
-  --line:rgba(255,225,200,.08);--line2:rgba(255,225,200,.12);--line3:rgba(255,225,200,.22);--text:#f0e9e3;--text2:#b5a89d;--text3:#82756b}
-[data-bg=noir]{--s0:#000;--s1:#050505;--s2:#0b0b0c;--s3:#141416;--s4:#1f1f23;--term:#000;--sky1:#000;--sky2:#000;--sky3:#020202;
-  --line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.14);--line3:rgba(255,255,255,.24);--text:#f4f4f5;--text2:#a8a8ae;--text3:#77777e}
-/* Mode clair (Paramètres › Apparence) : fonds clairs, textes foncés, terminaux sombres pour préserver le contraste ANSI. */
+/* Mode clair (base Graphite clair) : fonds clairs, textes foncés, terminaux sombres pour préserver le contraste ANSI. */
 [data-mode=light]{--s0:#f4f5f8;--s1:#ffffff;--s2:#eef0f5;--s3:#e4e7ef;--s4:#d7dce8;--term:#11131a;--sky1:#eef2f7;--sky2:#e5eaf2;--sky3:#dce3ef;
   --line:rgba(15,23,42,.08);--line2:rgba(15,23,42,.14);--line3:rgba(15,23,42,.24);--text:#0f172a;--text2:#475569;--text3:#64748b;
   --lift:0 1px 2px rgba(15,23,42,.06),0 10px 26px -14px rgba(15,23,42,.22);
   --pop:0 0 0 1px var(--line2),0 20px 50px -18px rgba(15,23,42,.28);--scroll-thumb:color-mix(in srgb,var(--acc) 24%,rgba(100,116,139,.32));--scroll-thumb-hover:color-mix(in srgb,var(--acc) 55%,rgba(71,85,105,.48));color-scheme:light}
+/* Thèmes visuels complets (Sombre + déclinaison Claire assortie) — chaque thème définit sa palette, son accent natif et ses halos d'ambiance (--amb-rgb) */
+[data-bg=graphite]{--s0:#09090b;--s1:#0e0e11;--s2:#141417;--s3:#1b1b1f;--s4:#25252b;--term:#0b0b0e;--sky1:#030404;--sky2:#050606;--sky3:#070909;
+  --line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.11);--line3:rgba(255,255,255,.2);--text:#ededef;--text2:#a1a1aa;--text3:#71717a;
+  --acc:#57ad87;--acc2:#9fd3b9;--acc-rgb:87,173,135;--acc2-rgb:159,211,185;--m1:#86cfaa;--m2:#449d76;--m3:#2b7555;--ink:#03130c;--b1:#6fc49e;--b2:#4fa680;--b3:#3f9470;
+  --amb-rgb:var(--acc-rgb);--amb2-rgb:var(--acc2-rgb)}
+html[data-mode=light][data-bg=graphite],html[data-mode=light] .amb[data-bg=graphite]{--s0:#f4f5f8;--s1:#ffffff;--s2:#eef0f5;--s3:#e4e7ef;--s4:#d7dce8;--term:#11131a;--sky1:#eef2f7;--sky2:#e5eaf2;--sky3:#dce3ef;
+  --line:rgba(15,23,42,.08);--line2:rgba(15,23,42,.14);--line3:rgba(15,23,42,.24);--text:#0f172a;--text2:#475569;--text3:#64748b;
+  --acc:#2b8a62;--acc2:#1d6b4a;--acc-rgb:43,138,98;--acc2-rgb:87,173,135;--m1:#6fc49e;--m2:#2b8a62;--m3:#1d6b4a;--ink:#ffffff;--b1:#4fa680;--b2:#2b8a62;--b3:#1d6b4a;
+  --amb-rgb:var(--acc-rgb);--amb2-rgb:var(--acc2-rgb)}
+
+[data-bg=noir]{--s0:#000;--s1:#050505;--s2:#0b0b0c;--s3:#141416;--s4:#1f1f23;--term:#000;--sky1:#000;--sky2:#000;--sky3:#020202;
+  --line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.14);--line3:rgba(255,255,255,.24);--text:#f4f4f5;--text2:#a8a8ae;--text3:#77777e;
+  --acc:#57ad87;--acc2:#9fd3b9;--acc-rgb:87,173,135;--acc2-rgb:159,211,185;--m1:#86cfaa;--m2:#449d76;--m3:#2b7555;--ink:#03130c;--b1:#6fc49e;--b2:#4fa680;--b3:#3f9470;
+  --amb-rgb:var(--acc-rgb);--amb2-rgb:var(--acc2-rgb)}
+html[data-mode=light][data-bg=noir],html[data-mode=light] .amb[data-bg=noir]{--s0:#ffffff;--s1:#fafafa;--s2:#f2f2f5;--s3:#e6e6eb;--s4:#d4d4dc;--term:#09090b;--sky1:#fafafa;--sky2:#f4f4f5;--sky3:#ececef;
+  --line:rgba(0,0,0,.1);--line2:rgba(0,0,0,.16);--line3:rgba(0,0,0,.28);--text:#09090b;--text2:#52525b;--text3:#71717a;
+  --acc:#2b8a62;--acc2:#1d6b4a;--acc-rgb:43,138,98;--acc2-rgb:87,173,135;--m1:#6fc49e;--m2:#2b8a62;--m3:#1d6b4a;--ink:#ffffff;--b1:#4fa680;--b2:#2b8a62;--b3:#1d6b4a;
+  --amb-rgb:var(--acc-rgb);--amb2-rgb:var(--acc2-rgb)}
+
+[data-bg=nuit]{--s0:#070b14;--s1:#0b1120;--s2:#101829;--s3:#172034;--s4:#222d44;--term:#0a1020;--sky1:#02040a;--sky2:#040814;--sky3:#070c1c;
+  --line:rgba(170,195,255,.08);--line2:rgba(170,195,255,.13);--line3:rgba(170,195,255,.24);--text:#e6ebf5;--text2:#a3adc2;--text3:#6f7a90;
+  --acc:#4f9fc4;--acc2:#9ccbe2;--acc-rgb:79,159,196;--acc2-rgb:156,203,226;--m1:#86c3e0;--m2:#3f8db3;--m3:#2a6a8a;--ink:#031019;--b1:#6bb3d6;--b2:#4a98bf;--b3:#3c85ab;
+  --amb-rgb:79,159,196;--amb2-rgb:125,135,214}
+html[data-mode=light][data-bg=nuit],html[data-mode=light] .amb[data-bg=nuit]{--s0:#edf2f9;--s1:#ffffff;--s2:#e3ebf6;--s3:#d4e0f0;--s4:#c1d1e8;--term:#0d1526;--sky1:#eef3fa;--sky2:#e3ebf6;--sky3:#d5e1f2;
+  --line:rgba(15,28,51,.09);--line2:rgba(15,28,51,.15);--line3:rgba(15,28,51,.25);--text:#0f1c33;--text2:#465874;--text3:#647794;
+  --acc:#0284c7;--acc2:#0369a1;--acc-rgb:2,132,199;--acc2-rgb:56,189,248;--m1:#38bdf8;--m2:#0284c7;--m3:#0369a1;--ink:#ffffff;--b1:#38bdf8;--b2:#0284c7;--b3:#0369a1;
+  --amb-rgb:2,132,199;--amb2-rgb:99,102,241}
+
+[data-bg=moka]{--s0:#140f0c;--s1:#1c1511;--s2:#251c17;--s3:#31251e;--s4:#423228;--term:#130e0b;--sky1:#0a0705;--sky2:#100b08;--sky3:#16100c;
+  --line:rgba(243,232,223,.09);--line2:rgba(243,232,223,.14);--line3:rgba(212,145,94,.28);--text:#f3e8df;--text2:#b9a496;--text3:#8a7669;
+  --acc:#d4915e;--acc2:#ecc09c;--acc-rgb:212,145,94;--acc2-rgb:236,192,156;--m1:#e6b084;--m2:#c27d4a;--m3:#945b31;--ink:#17120f;--b1:#e0a372;--b2:#c88450;--b3:#a86a3b;
+  --amb-rgb:200,132,80;--amb2-rgb:156,90,52}
+html[data-mode=light][data-bg=moka],html[data-mode=light] .amb[data-bg=moka]{--s0:#f6f0e9;--s1:#fffbf6;--s2:#efe6dc;--s3:#e5d8ca;--s4:#d5c4b3;--term:#1c1511;--sky1:#f7f1ea;--sky2:#efe5da;--sky3:#e6d9cb;
+  --line:rgba(45,33,26,.09);--line2:rgba(45,33,26,.15);--line3:rgba(164,98,52,.28);--text:#2d211a;--text2:#756054;--text3:#8c7669;
+  --acc:#a46234;--acc2:#7d4823;--acc-rgb:164,98,52;--acc2-rgb:212,145,94;--m1:#d4915e;--m2:#a46234;--m3:#7d4823;--ink:#ffffff;--b1:#b87342;--b2:#a46234;--b3:#7d4823;
+  --amb-rgb:184,115,66;--amb2-rgb:212,155,106}
+
+[data-bg=catppuccin]{--s0:#181825;--s1:#1e1e2e;--s2:#262738;--s3:#313244;--s4:#45475a;--term:#11111b;--sky1:#11111b;--sky2:#181825;--sky3:#1e1e2e;
+  --line:rgba(205,214,244,.09);--line2:rgba(205,214,244,.15);--line3:rgba(203,166,247,.28);--text:#cdd6f4;--text2:#a6adc8;--text3:#7f849c;
+  --acc:#cba6f7;--acc2:#e2ccfb;--acc-rgb:203,166,247;--acc2-rgb:226,204,251;--m1:#d8bdf8;--m2:#b48ef0;--m3:#8e64d6;--ink:#11111b;--b1:#d4b6fa;--b2:#b892f2;--b3:#9b72df;
+  --amb-rgb:203,166,247;--amb2-rgb:137,180,250}
+html[data-mode=light][data-bg=catppuccin],html[data-mode=light] .amb[data-bg=catppuccin]{--s0:#eff1f5;--s1:#ffffff;--s2:#e6e9ef;--s3:#dce0e8;--s4:#ccd0da;--term:#1e1e2e;--sky1:#eff1f5;--sky2:#e6e9ef;--sky3:#dce0e8;
+  --line:rgba(76,79,105,.1);--line2:rgba(76,79,105,.16);--line3:rgba(136,57,239,.26);--text:#4c4f69;--text2:#6c6f85;--text3:#8c8fa1;
+  --acc:#8839ef;--acc2:#6b24cc;--acc-rgb:136,57,239;--acc2-rgb:167,109,245;--m1:#a76df5;--m2:#8839ef;--m3:#6b24cc;--ink:#ffffff;--b1:#9b54f2;--b2:#8839ef;--b3:#6b24cc;
+  --amb-rgb:136,57,239;--amb2-rgb:30,102,245}
+
+[data-bg=gruvbox]{--s0:#1d2021;--s1:#282828;--s2:#32302f;--s3:#3c3836;--s4:#504945;--term:#1d2021;--sky1:#161819;--sky2:#1d2021;--sky3:#282828;
+  --line:rgba(235,219,178,.09);--line2:rgba(235,219,178,.15);--line3:rgba(250,189,47,.28);--text:#ebdbb2;--text2:#bdae93;--text3:#928374;
+  --acc:#fabd2f;--acc2:#fde08d;--acc-rgb:250,189,47;--acc2-rgb:253,224,141;--m1:#fcd667;--m2:#d79921;--m3:#a87614;--ink:#1d2021;--b1:#fbc955;--b2:#e0a426;--b3:#b88218;
+  --amb-rgb:215,153,33;--amb2-rgb:214,93,14}
+html[data-mode=light][data-bg=gruvbox],html[data-mode=light] .amb[data-bg=gruvbox]{--s0:#fbf1c7;--s1:#fdf6d7;--s2:#f2e5bc;--s3:#ebdbb2;--s4:#d5c4a1;--term:#282828;--sky1:#fbf1c7;--sky2:#f2e5bc;--sky3:#ebdbb2;
+  --line:rgba(60,56,54,.1);--line2:rgba(60,56,54,.17);--line3:rgba(181,118,20,.28);--text:#3c3836;--text2:#665c54;--text3:#7c6f64;
+  --acc:#b57614;--acc2:#8f580a;--acc-rgb:181,118,20;--acc2-rgb:215,153,33;--m1:#d79921;--m2:#b57614;--m3:#8f580a;--ink:#ffffff;--b1:#c7871a;--b2:#b57614;--b3:#8f580a;
+  --amb-rgb:181,118,20;--amb2-rgb:175,58,3}
+
+[data-bg=nord]{--s0:#242933;--s1:#2e3440;--s2:#353c4a;--s3:#3b4252;--s4:#4c566a;--term:#20252e;--sky1:#1d222b;--sky2:#242933;--sky3:#2e3440;
+  --line:rgba(216,222,233,.09);--line2:rgba(216,222,233,.16);--line3:rgba(136,192,208,.28);--text:#eceff4;--text2:#aeb8cb;--text3:#818fa8;
+  --acc:#88c0d0;--acc2:#b5dce6;--acc-rgb:136,192,208;--acc2-rgb:181,220,230;--m1:#a3d5e2;--m2:#6ea9bd;--m3:#4f8196;--ink:#1e2430;--b1:#98cad8;--b2:#77b2c4;--b3:#5c94a8;
+  --amb-rgb:136,192,208;--amb2-rgb:180,142,173}
+html[data-mode=light][data-bg=nord],html[data-mode=light] .amb[data-bg=nord]{--s0:#eceff4;--s1:#f8fafc;--s2:#e5e9f0;--s3:#d8dee9;--s4:#c5cedd;--term:#2e3440;--sky1:#eceff4;--sky2:#e5e9f0;--sky3:#d8dee9;
+  --line:rgba(46,52,64,.09);--line2:rgba(46,52,64,.15);--line3:rgba(94,129,172,.26);--text:#2e3440;--text2:#4c566a;--text3:#6e7b94;
+  --acc:#5e81ac;--acc2:#44648c;--acc-rgb:94,129,172;--acc2-rgb:129,161,193;--m1:#81a1c1;--m2:#5e81ac;--m3:#44648c;--ink:#ffffff;--b1:#6f92bc;--b2:#5e81ac;--b3:#44648c;
+  --amb-rgb:94,129,172;--amb2-rgb:136,192,208}
+
+[data-bg=tokyo]{--s0:#16161e;--s1:#1a1b26;--s2:#222436;--s3:#292e42;--s4:#3b4261;--term:#13141c;--sky1:#101118;--sky2:#16161e;--sky3:#1a1b26;
+  --line:rgba(192,202,245,.09);--line2:rgba(192,202,245,.15);--line3:rgba(122,162,247,.28);--text:#c0caf5;--text2:#9aa5ce;--text3:#737aa2;
+  --acc:#7aa2f7;--acc2:#adc8fc;--acc-rgb:122,162,247;--acc2-rgb:173,200,252;--m1:#99b8fa;--m2:#5d87e8;--m3:#4166c2;--ink:#0f172a;--b1:#8cb0f8;--b2:#6b95f0;--b3:#527ae0;
+  --amb-rgb:122,162,247;--amb2-rgb:187,154,247}
+html[data-mode=light][data-bg=tokyo],html[data-mode=light] .amb[data-bg=tokyo]{--s0:#e1e2e7;--s1:#f4f5f9;--s2:#d8dae2;--s3:#cfd2dc;--s4:#b9bdd0;--term:#1a1b26;--sky1:#e5e6eb;--sky2:#dcdee5;--sky3:#d0d3de;
+  --line:rgba(52,59,88,.1);--line2:rgba(52,59,88,.16);--line3:rgba(46,125,233,.26);--text:#343b58;--text2:#565f89;--text3:#7079a3;
+  --acc:#2e7de9;--acc2:#1d5fc0;--acc-rgb:46,125,233;--acc2-rgb:90,156,245;--m1:#5a9cf5;--m2:#2e7de9;--m3:#1d5fc0;--ink:#ffffff;--b1:#478eed;--b2:#2e7de9;--b3:#1d5fc0;
+  --amb-rgb:46,125,233;--amb2-rgb:152,84,241}
+
+[data-bg=dracula]{--s0:#21222c;--s1:#282a36;--s2:#313444;--s3:#383b4d;--s4:#4a4e69;--term:#1d1e27;--sky1:#181921;--sky2:#21222c;--sky3:#282a36;
+  --line:rgba(248,248,242,.09);--line2:rgba(248,248,242,.15);--line3:rgba(189,147,249,.28);--text:#f8f8f2;--text2:#b0b6d0;--text3:#808db8;
+  --acc:#bd93f9;--acc2:#dac2fc;--acc-rgb:189,147,249;--acc2-rgb:218,194,252;--m1:#d1b3ff;--m2:#9f70e6;--m3:#7d4ec7;--ink:#1e1f29;--b1:#caa6fb;--b2:#ae80f2;--b3:#9261de;
+  --amb-rgb:189,147,249;--amb2-rgb:255,121,198}
+html[data-mode=light][data-bg=dracula],html[data-mode=light] .amb[data-bg=dracula]{--s0:#f6f5fa;--s1:#ffffff;--s2:#eceaf5;--s3:#e3e0f0;--s4:#cec9e3;--term:#282a36;--sky1:#f6f5fa;--sky2:#eceaf5;--sky3:#e2dff0;
+  --line:rgba(40,42,54,.09);--line2:rgba(40,42,54,.15);--line3:rgba(124,58,237,.26);--text:#282a36;--text2:#5a638c;--text3:#7680ab;
+  --acc:#7c3aed;--acc2:#5f22c9;--acc-rgb:124,58,237;--acc2-rgb:159,103,245;--m1:#9f67f5;--m2:#7c3aed;--m3:#5f22c9;--ink:#ffffff;--b1:#8f52f2;--b2:#7c3aed;--b3:#5f22c9;
+  --amb-rgb:124,58,237;--amb2-rgb:236,72,153}
+
+[data-bg=rose-pine]{--s0:#15131f;--s1:#1f1d2e;--s2:#26233a;--s3:#2e2b45;--s4:#403d52;--term:#15131f;--sky1:#110f1a;--sky2:#15131f;--sky3:#1f1d2e;
+  --line:rgba(224,222,244,.09);--line2:rgba(224,222,244,.14);--line3:rgba(235,188,186,.28);--text:#e0def4;--text2:#908caa;--text3:#6e6a86;
+  --acc:#ebbcba;--acc2:#f7dad8;--acc-rgb:235,188,186;--acc2-rgb:247,218,216;--m1:#f4d3d1;--m2:#d99b98;--m3:#b5726f;--ink:#191724;--b1:#f0cac8;--b2:#e2aba8;--b3:#c88a87;
+  --amb-rgb:235,188,186;--amb2-rgb:196,167,231}
+html[data-mode=light][data-bg=rose-pine],html[data-mode=light] .amb[data-bg=rose-pine]{--s0:#faf4ed;--s1:#fffaf3;--s2:#f2e9e1;--s3:#ede3d8;--s4:#dfd2c4;--term:#1f1d2e;--sky1:#faf4ed;--sky2:#f2e9e1;--sky3:#ebe0d4;
+  --line:rgba(87,82,121,.1);--line2:rgba(87,82,121,.16);--line3:rgba(215,130,126,.28);--text:#575279;--text2:#797593;--text3:#9893a5;
+  --acc:#c96f6b;--acc2:#9e4e5c;--acc-rgb:201,111,107;--acc2-rgb:224,153,150;--m1:#e09996;--m2:#c96f6b;--m3:#9e4e5c;--ink:#ffffff;--b1:#d7827e;--b2:#c96f6b;--b3:#9e4e5c;
+  --amb-rgb:215,130,126;--amb2-rgb:144,122,169}
+
+[data-bg=forest]{--s0:#1a2023;--s1:#232a2e;--s2:#2b3438;--s3:#343f44;--s4:#475258;--term:#1a2023;--sky1:#151a1d;--sky2:#1a2023;--sky3:#232a2e;
+  --line:rgba(211,198,170,.09);--line2:rgba(211,198,170,.14);--line3:rgba(167,192,128,.28);--text:#d3c6aa;--text2:#9da9a0;--text3:#7a8478;
+  --acc:#a7c080;--acc2:#ccdeb0;--acc-rgb:167,192,128;--acc2-rgb:204,222,176;--m1:#c2d99e;--m2:#8aa862;--m3:#688542;--ink:#1e2326;--b1:#b6cd92;--b2:#99b570;--b3:#7d9b54;
+  --amb-rgb:167,192,128;--amb2-rgb:131,192,146}
+html[data-mode=light][data-bg=forest],html[data-mode=light] .amb[data-bg=forest]{--s0:#fdf6e3;--s1:#fffbf0;--s2:#f4f0d9;--s3:#ece4ce;--s4:#dcd3b8;--term:#232a2e;--sky1:#fdf6e3;--sky2:#f4f0d9;--sky3:#ebe3cc;
+  --line:rgba(60,71,77,.1);--line2:rgba(60,71,77,.16);--line3:rgba(110,148,56,.28);--text:#3c474d;--text2:#68777c;--text3:#829181;
+  --acc:#6e9438;--acc2:#517024;--acc-rgb:110,148,56;--acc2-rgb:139,176,80;--m1:#8bb050;--m2:#6e9438;--m3:#517024;--ink:#ffffff;--b1:#7fa644;--b2:#6e9438;--b3:#517024;
+  --amb-rgb:110,148,56;--amb2-rgb:53,167,124}
 html[data-mode=light],html[data-mode=light][data-accent]{--acc2:color-mix(in srgb,var(--acc) 60%,#0f172a)}
 [data-mode=light] .btn.primary{color:var(--m3);background:rgba(var(--acc-rgb),.14);border-color:rgba(var(--acc-rgb),.45)}
 [data-mode=light] .btn.primary:hover{color:var(--ink);background:rgba(var(--acc-rgb),.24)}
@@ -155,8 +245,9 @@ html[data-term-bg="lignes"] .term .xt,html[data-sftp-bg="lignes"] .filesbox .fli
 .amb small{font-size:11.5px;color:var(--text3);line-height:1.4}
 .amb strong .i{width:14px;height:14px;color:var(--acc2);visibility:hidden}
 .amb[aria-checked=true] strong .i{visibility:visible}
-/* Couleurs du thème : même graphite, huit accents désaturés */
-:root,[data-accent=jade]{--acc:#57ad87;--acc2:#9fd3b9;--acc-rgb:87,173,135;--acc2-rgb:159,211,185;--m1:#86cfaa;--m2:#449d76;--m3:#2b7555;--ink:#03130c;--b1:#6fc49e;--b2:#4fa680;--b3:#3f9470}
+/* Couleurs d'accent explicites (surcharge volontaire, sans casser l'ambiance de fond --amb-rgb du thème) */
+:root{--acc:#57ad87;--acc2:#9fd3b9;--acc-rgb:87,173,135;--acc2-rgb:159,211,185;--m1:#86cfaa;--m2:#449d76;--m3:#2b7555;--ink:#03130c;--b1:#6fc49e;--b2:#4fa680;--b3:#3f9470}
+[data-accent=jade]{--acc:#57ad87;--acc2:#9fd3b9;--acc-rgb:87,173,135;--acc2-rgb:159,211,185;--m1:#86cfaa;--m2:#449d76;--m3:#2b7555;--ink:#03130c;--b1:#6fc49e;--b2:#4fa680;--b3:#3f9470}
 [data-accent=ocean]{--acc:#4f9fc4;--acc2:#9ccbe2;--acc-rgb:79,159,196;--acc2-rgb:156,203,226;--m1:#86c3e0;--m2:#3f8db3;--m3:#2a6a8a;--ink:#031019;--b1:#6bb3d6;--b2:#4a98bf;--b3:#3c85ab}
 [data-accent=indigo]{--acc:#7d87d6;--acc2:#b7bdee;--acc-rgb:125,135,214;--acc2-rgb:183,189,238;--m1:#a9b0ef;--m2:#6c76c9;--m3:#4c55a3;--ink:#0a0c22;--b1:#949cea;--b2:#7580d2;--b3:#636ec0}
 [data-accent=amethyst]{--acc:#a27fd1;--acc2:#cfb9ec;--acc-rgb:162,127,209;--acc2-rgb:207,185,236;--m1:#c6a9ee;--m2:#8f69c2;--m3:#6c4b9c;--ink:#140a22;--b1:#b796e4;--b2:#9a77cc;--b3:#8664ba}
@@ -164,6 +255,8 @@ html[data-term-bg="lignes"] .term .xt,html[data-sftp-bg="lignes"] .filesbox .fli
 [data-accent=coral]{--acc:#d6876c;--acc2:#efbba8;--acc-rgb:214,135,108;--acc2-rgb:239,187,168;--m1:#edae96;--m2:#c8714f;--m3:#a05436;--ink:#220d05;--b1:#e7a088;--b2:#cf7f62;--b3:#bd6d50}
 [data-accent=amber]{--acc:#c9a24f;--acc2:#e6cf98;--acc-rgb:201,162,79;--acc2-rgb:230,207,152;--m1:#e4c47c;--m2:#b98f3a;--m3:#8f6c25;--ink:#1d1403;--b1:#dcb86a;--b2:#c39c4a;--b3:#b08a3b}
 [data-accent=glacier]{--acc:#8fa6bd;--acc2:#c4d2e0;--acc-rgb:143,166,189;--acc2-rgb:196,210,224;--m1:#b8c9da;--m2:#7d95ad;--m3:#5c7389;--ink:#0b1118;--b1:#a9bdd0;--b2:#8aa1b8;--b3:#7890a7}
+html[data-mode=light][data-accent]{--acc2:color-mix(in srgb,var(--acc) 60%,#0f172a)}
+.theme-caption{font-size:12px;color:var(--text3);margin-top:2px}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
@@ -1913,14 +2006,14 @@ input.mono{font-family:var(--mono,monospace)}
 
 /* ---------- Personnalisation commune (catalogue identique à Dockage et Cloud) ----------
    Teinte des panneaux : remplace les fonds --s0 à --s4 de l'ambiance (sombre) ou du mode clair. Neutre = rien à changer. */
-html[data-mode=dark][data-surface=accent]{--s0:color-mix(in srgb,var(--acc) 5%,#09090b);--s1:color-mix(in srgb,var(--acc) 8%,#0e0e11);--s2:color-mix(in srgb,var(--acc) 12%,#141417);--s3:color-mix(in srgb,var(--acc) 17%,#1b1b1f);--s4:color-mix(in srgb,var(--acc) 24%,#25252b)}
+html[data-mode=dark][data-surface=accent]{--s0:color-mix(in srgb,var(--acc) 4%,#09090b);--s1:color-mix(in srgb,var(--acc) 6%,#0e0e11);--s2:color-mix(in srgb,var(--acc) 9%,#141417);--s3:color-mix(in srgb,var(--acc) 13%,#1b1b1f);--s4:color-mix(in srgb,var(--acc) 18%,#25252b)}
 html[data-mode=dark][data-surface=navy]{--s0:#060f1f;--s1:#0a1830;--s2:#0e2140;--s3:#142c52;--s4:#1d3a68}
 html[data-mode=dark][data-surface=indigo]{--s0:#0b0a1f;--s1:#121030;--s2:#1a1745;--s3:#25215c;--s4:#322d78}
 html[data-mode=dark][data-surface=emerald]{--s0:#04120e;--s1:#071c16;--s2:#0a2a21;--s3:#103a2e;--s4:#17503f}
 html[data-mode=dark][data-surface=amber]{--s0:#130c04;--s1:#1d1307;--s2:#2a1b0a;--s3:#3a260e;--s4:#4f3414}
 html[data-mode=dark][data-surface=rose]{--s0:#14060b;--s1:#1f0a12;--s2:#2e1019;--s3:#411724;--s4:#5a2031}
 html[data-mode=dark][data-surface=carbon]{--s0:#050506;--s1:#09090b;--s2:#0f0f12;--s3:#17171b;--s4:#222228}
-html[data-mode=light][data-surface=accent]{--s0:color-mix(in srgb,var(--acc) 7%,#f4f5f8);--s1:color-mix(in srgb,var(--acc) 4%,#fff);--s2:color-mix(in srgb,var(--acc) 12%,#eef0f5);--s3:color-mix(in srgb,var(--acc) 18%,#e4e7ef);--s4:color-mix(in srgb,var(--acc) 26%,#d7dce8)}
+html[data-mode=light][data-surface=accent]{--s0:color-mix(in srgb,var(--acc) 5%,#f4f5f8);--s1:color-mix(in srgb,var(--acc) 3%,#fff);--s2:color-mix(in srgb,var(--acc) 8%,#eef0f5);--s3:color-mix(in srgb,var(--acc) 12%,#e4e7ef);--s4:color-mix(in srgb,var(--acc) 17%,#d7dce8)}
 html[data-mode=light][data-surface=navy]{--s0:#eaf2fd;--s1:#f5f9ff;--s2:#dde9fa;--s3:#cfe0f6;--s4:#bfd3f0}
 html[data-mode=light][data-surface=indigo]{--s0:#ecebfb;--s1:#f6f5ff;--s2:#e1dffa;--s3:#d3d0f5;--s4:#c3bfef}
 html[data-mode=light][data-surface=emerald]{--s0:#e7f8ef;--s1:#f3fcf7;--s2:#d7f3e5;--s3:#c5ead8;--s4:#b2dfc9}

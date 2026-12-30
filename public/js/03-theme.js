@@ -1,26 +1,40 @@
 /* ---------- Couleur du thème, mode clair/sombre, ambiance et identité ---------- */
-const THEMES = [['jade', 'Jade'], ['ocean', 'Océan'], ['indigo', 'Indigo'], ['amethyst', 'Améthyste'],
+const EXPLICIT_THEMES = [['jade', 'Jade'], ['ocean', 'Océan'], ['indigo', 'Indigo'], ['amethyst', 'Améthyste'],
   ['rose', 'Rose'], ['coral', 'Corail'], ['amber', 'Ambre'], ['glacier', 'Glacier']];
+const THEMES = [['auto', 'Du thème (auto)'], ...EXPLICIT_THEMES];
 const THEME_SWATCHES = {
   jade: '#57ad87', ocean: '#4f9fc4', indigo: '#7d87d6', amethyst: '#a27fd1',
   rose: '#cf7da3', coral: '#d6876c', amber: '#c9a24f', glacier: '#8fa6bd',
 };
 const themeName = id => (THEMES.find(([k]) => k === id) || THEMES[0])[1];
-let appThemeId = THEMES.some(([k]) => k === store.get('theme')) ? store.get('theme') : 'jade';
+let appThemeId = THEMES.some(([k]) => k === store.get('theme')) ? store.get('theme') : 'auto';
 let loginThemeId = store.get('loginTheme', 'meme');
 if (loginThemeId !== 'meme' && !THEMES.some(([k]) => k === loginThemeId)) loginThemeId = 'meme';
 let currentScreen = 'login';
 
+function syncThemeCaption() {
+  const amb = AMBIANCES.find(([k]) => k === currentAmbiance()) || AMBIANCES[0];
+  const autoHex = isLightMode() ? amb[6] : amb[5];
+  for (const d of document.querySelectorAll('.sw-dot[data-accent="auto"]')) d.style.background = autoHex;
+  for (const cap of document.querySelectorAll('.theme-caption')) {
+    cap.textContent = appThemeId === 'auto'
+      ? `Utilise automatiquement la couleur signature du thème ${amb[1]}.`
+      : `Surcharge personnalisée active — l’ambiance de fond du thème ${amb[1]} reste préservée.`;
+  }
+}
+
 function syncEffectiveAccent() {
   const eff = currentScreen !== 'app' && loginThemeId !== 'meme' ? loginThemeId : appThemeId;
-  document.documentElement.dataset.accent = eff;
+  if (!eff || eff === 'auto') delete document.documentElement.dataset.accent;
+  else document.documentElement.dataset.accent = eff;
+  syncThemeCaption();
   sky.retint();
   if (typeof dust !== 'undefined') dust.retint();
   if (typeof tabs !== 'undefined') for (const t of tabs) if (t.term) t.term.options.theme = termTheme();
 }
 
 function applyTheme(id) {
-  if (!THEMES.some(([k]) => k === id)) id = 'jade';
+  if (!THEMES.some(([k]) => k === id)) id = 'auto';
   appThemeId = id;
   store.set('theme', id);
   syncEffectiveAccent();
@@ -43,9 +57,8 @@ let uiMode = ['dark', 'light', 'auto'].includes(store.get('mode')) ? store.get('
 const lightMedia = window.matchMedia?.('(prefers-color-scheme: light)');
 const isLightMode = () => uiMode === 'light' || (uiMode === 'auto' && !!lightMedia?.matches);
 function syncThemeColor() {
-  const color = isLightMode()
-    ? '#f4f5f8'
-    : (AMBIANCES.find(([k]) => k === currentAmbiance()) || AMBIANCES[0])[3];
+  const amb = AMBIANCES.find(([k]) => k === currentAmbiance()) || AMBIANCES[0];
+  const color = isLightMode() ? amb[4] : amb[3];
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', color);
 }
 function syncThemeToggle() {
@@ -64,6 +77,7 @@ function applyMode(m) {
   document.documentElement.dataset.mode = isLightMode() ? 'light' : 'dark';
   syncThemeColor();
   syncThemeToggle();
+  syncThemeCaption();
   for (const b of document.querySelectorAll('[data-ui-mode]')) b.setAttribute('aria-pressed', b.dataset.uiMode === m);
   sky.retint();
   if (typeof dust !== 'undefined') dust.retint();
@@ -112,15 +126,28 @@ if (typeof APP_VERSION === 'string' && APP_VERSION) {
   const v = 'v' + APP_VERSION;
   for (const id of ['#appVersion', '#setVersion']) { const n = $(id); if (n) n.textContent = v; }
 }
-// Ambiance : le fond de toute l'application. Gardée aussi sur l'appareil pour la page de connexion.
-const AMBIANCES = [['graphite', 'Graphite', 'L’ambiance d’origine : gris anthracite.', '#09090b'], ['nuit', 'Nuit', 'Bleu marine profond, plus froid.', '#070b14'],
-  ['moka', 'Moka', 'Brun chaud, doux pour les yeux le soir.', '#0f0b09'], ['noir', 'Noir pur', 'Noir total, très contrasté ; économise la batterie des écrans OLED.', '#000000']];
+// Thèmes visuels (Sombre + déclinaison Claire assortie) : [id, label, desc, darkBg, lightBg, darkAccent, lightAccent]
+const AMBIANCES = [
+  ['graphite', 'Graphite', 'Ardoise équilibrée d’origine.', '#09090b', '#f4f5f8', '#57ad87', '#2b8a62'],
+  ['noir', 'OLED Noir pur', 'Contraste maximal.', '#000000', '#ffffff', '#57ad87', '#2b8a62'],
+  ['nuit', 'Nuit polaire', 'Bleu nocturne profond.', '#070b14', '#edf2f9', '#4f9fc4', '#0284c7'],
+  ['moka', 'Moka Café', 'Brun chaud & crème.', '#140f0c', '#f6f0e9', '#d4915e', '#a46234'],
+  ['catppuccin', 'Catppuccin', 'Mocha sombre / Latte clair.', '#181825', '#eff1f5', '#cba6f7', '#8839ef'],
+  ['gruvbox', 'Gruvbox', 'Terreux & ambré.', '#1d2021', '#fbf1c7', '#fabd2f', '#b57614'],
+  ['nord', 'Nord', 'Arctique & glacier.', '#242933', '#eceff4', '#88c0d0', '#5e81ac'],
+  ['tokyo', 'Tokyo Night', 'Néon nocturne / Jour.', '#16161e', '#e1e2e7', '#7aa2f7', '#2e7de9'],
+  ['dracula', 'Dracula', 'Violet & magenta.', '#21222c', '#f6f5fa', '#bd93f9', '#7c3aed'],
+  ['rose-pine', 'Rosé Pine', 'Velours & aube rosée.', '#15131f', '#faf4ed', '#ebbcba', '#c96f6b'],
+  ['forest', 'Everforest', 'Vert forêt organique.', '#1a2023', '#fdf6e3', '#a7c080', '#6e9438'],
+];
 function applyAmbiance(id) {
   if (!AMBIANCES.some(([k]) => k === id)) id = 'graphite';
   document.documentElement.dataset.bg = id;
   store.set('ambiance', id);
-  // Barre du téléphone (application installée) et terminaux ouverts : à la couleur du nouveau fond (ou clair en mode clair).
   syncThemeColor();
+  syncThemeCaption();
+  sky.retint();
+  if (typeof dust !== 'undefined') dust.retint();
   if (typeof tabs !== 'undefined') for (const t of tabs) if (t.term) t.term.options.theme = termTheme();
   for (const b of document.querySelectorAll('.amb')) { b.setAttribute('aria-checked', b.dataset.bg === id); b.tabIndex = b.dataset.bg === id ? 0 : -1; }
   return id;
@@ -363,14 +390,14 @@ const UI_SURFACES = [['default', 'Neutre', 'var(--bg2)'], ['accent', 'Assortie �
   ['rose', 'Bordeaux', '#381220'], ['carbon', 'Carbone', '#09090b']];
 const UI_BG_PRESETS = [
   ['none', 'Uni', 'none', ''],
-  ['aurora', 'Aurore', 'radial-gradient(ellipse at 25% 0%,rgba(var(--acc-rgb),.36),transparent 70%),radial-gradient(ellipse at 85% 20%,rgba(var(--acc2-rgb),.26),transparent 70%)', ''],
-  ['mesh', 'Halo', 'radial-gradient(circle at 20% 20%,rgba(var(--acc-rgb),.34),transparent 55%),radial-gradient(circle at 80% 80%,rgba(var(--acc2-rgb),.28),transparent 55%)', ''],
+  ['aurora', 'Aurore', 'radial-gradient(ellipse at 25% 0%,rgba(var(--amb-rgb),.32),transparent 70%),radial-gradient(ellipse at 85% 20%,rgba(var(--amb2-rgb),.22),transparent 70%)', ''],
+  ['mesh', 'Halo', 'radial-gradient(circle at 20% 20%,rgba(var(--amb-rgb),.30),transparent 55%),radial-gradient(circle at 80% 80%,rgba(var(--amb2-rgb),.24),transparent 55%)', ''],
   ['sunset', 'Crépuscule', 'radial-gradient(circle at 20% 15%,rgba(251,146,60,.45),transparent 60%),radial-gradient(circle at 82% 30%,rgba(244,63,94,.4),transparent 60%),radial-gradient(circle at 50% 95%,rgba(99,102,241,.35),transparent 65%)', ''],
   ['ocean', 'Abysse', 'radial-gradient(circle at 18% 20%,rgba(6,182,212,.45),transparent 60%),radial-gradient(circle at 82% 80%,rgba(16,185,129,.35),transparent 60%),radial-gradient(circle at 50% 50%,rgba(37,99,235,.35),transparent 65%)', ''],
   ['forest', 'Forêt', 'radial-gradient(circle at 25% 15%,rgba(16,185,129,.42),transparent 62%),radial-gradient(circle at 80% 85%,rgba(132,204,22,.28),transparent 60%)', ''],
   ['cosmos', 'Cosmos', 'radial-gradient(1.5px 1.5px at 30% 35%,color-mix(in srgb,var(--text) 75%,transparent),transparent),radial-gradient(1.2px 1.2px at 72% 28%,color-mix(in srgb,var(--text) 65%,transparent),transparent),radial-gradient(circle at 25% 20%,rgba(139,92,246,.48),transparent 60%),radial-gradient(circle at 80% 85%,rgba(56,189,248,.35),transparent 60%)', ''],
   ['grid', 'Trame', 'linear-gradient(to right,rgba(148,163,184,.25) 1px,transparent 1px),linear-gradient(to bottom,rgba(148,163,184,.25) 1px,transparent 1px)', '12px 12px'],
-  ['dots', 'Points', 'radial-gradient(rgba(148,163,184,.4) 1px,transparent 1px),radial-gradient(ellipse at 50% 0%,rgba(var(--acc-rgb),.32),transparent 70%)', '10px 10px,100% 100%'],
+  ['dots', 'Points', 'radial-gradient(rgba(148,163,184,.4) 1px,transparent 1px),radial-gradient(ellipse at 50% 0%,rgba(var(--amb-rgb),.28),transparent 70%)', '10px 10px,100% 100%'],
 ];
 const UI_ITEM_COLORS = [['accent', 'Assortie à l’accent', 'var(--acc)'], ['amber', 'Ambre', '#fbbf24'], ['sky', 'Bleu', '#38bdf8'],
   ['violet', 'Violet', '#a78bfa'], ['emerald', 'Émeraude', '#34d399'], ['cyan', 'Turquoise', '#22d3ee'],
