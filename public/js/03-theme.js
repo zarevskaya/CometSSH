@@ -16,8 +16,8 @@ function syncThemeCaption() {
   const amb = AMBIANCES.find(([k]) => k === currentAmbiance()) || AMBIANCES[0];
   const autoHex = isLightMode() ? amb[6] : amb[5];
   for (const d of document.querySelectorAll('.sw-dot[data-accent="auto"]')) d.style.background = autoHex;
-  for (const cap of document.querySelectorAll('.theme-caption')) {
-    cap.textContent = appThemeId === 'auto'
+  for (const capEl of document.querySelectorAll('.theme-caption')) {
+    capEl.textContent = appThemeId === 'auto'
       ? `Utilise automatiquement la couleur signature du thème ${amb[1]}.`
       : `Surcharge personnalisée active — l’ambiance de fond du thème ${amb[1]} reste préservée.`;
   }
