@@ -3,6 +3,7 @@
 const { Client } = require('ssh2');
 const { sha, str } = require('./util');
 const { resolveTarget } = require('./net');
+const { cleanMac, cleanBroadcast } = require('./wol');
 const appkey = require('./appkey');
 
 const fingerprint = k => 'SHA256:' + sha(k).toString('base64').replace(/=+$/, '');
@@ -48,15 +49,16 @@ function probeFingerprint(h) {
 function hostFields(b) {
   const name = str(b.name, 100), address = str(b.address, 255), username = str(b.username, 100);
   const group = str(b.group ?? '', 100), port = Number(b.port || 22);
-  if (!name || !address || !username || group === null) return null;
+  const mac = cleanMac(b.mac), wolBroadcast = cleanBroadcast(b.wolBroadcast);
+  if (!name || !address || !username || group === null || mac === null || wolBroadcast === null) return null;
   if (!/^[\w.:%\-\[\]]+$/.test(address) || !Number.isInteger(port) || port < 1 || port > 65535) return null;
-  return { name, address, port, username, group };
+  return { name, address, port, username, group, ...(mac && { mac }), ...(wolBroadcast && { wolBroadcast }) };
 }
 // Identifiants fournis (les champs vides sont ignorés). appKey: true = se connecter avec la clé de CometSSH.
 function secretFields(b) {
   const s = {};
   if (b.appKey === true) s.appKey = true;
-  for (const k of ['password', 'key', 'passphrase', 'sudoPassword', 'rdpPassword']) {
+  for (const k of ['password', 'key', 'passphrase', 'sudoPassword', 'rdpPassword', 'vncPassword']) {
     if (b[k] == null || b[k] === '') continue;
     if (typeof b[k] !== 'string' || b[k].length > 16384) throw new Error('identifiant invalide');
     s[k] = b[k];
@@ -80,6 +82,7 @@ function mergeSecret(base, body) {
   if (body.clearKey) { delete s.key; delete s.passphrase; }
   if (body.clearSudoPassword) delete s.sudoPassword;
   if (body.clearRdpPassword) delete s.rdpPassword;
+  if (body.clearVncPassword) delete s.vncPassword;
   return s;
 }
 

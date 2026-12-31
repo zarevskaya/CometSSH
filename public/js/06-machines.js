@@ -9,10 +9,12 @@ let openDefault = 'term';
 let leaveMode = 'keep', reopenTabs = false;       // Paramètres › Connexions : en quittant, à l'ouverture suivante
 const openModeOf = h => h.open || openDefault;
 const isRdpHost = h => h?.kind === 'rdp';
+const isVncHost = h => h?.kind === 'vnc';
 function openHost(h) {
   const g = groups.get(h.id);
   if (g && groupTabs(g).length) return select(g.last || groupTabs(g)[0]);
   if (isRdpHost(h)) return openRdp(h);
+  if (isVncHost(h)) return openVnc(h);
   const mode = openModeOf(h);
   if (mode === 'files') return openFiles(h);
   open(h);
@@ -22,17 +24,37 @@ function openHost(h) {
   openFiles(h);
   select(term);                                              // le terminal reçoit le clavier
 }
+async function wakeHost(h) {
+  if (!h?.mac) return;
+  try {
+    const r = await api(`/api/hosts/${encodeURIComponent(h.id)}/wol`, 'POST', {});
+    toast(`Paquet Wake-on-LAN envoyé à ${h.name} (${r.mac})`, 'ok');
+  } catch (err) {
+    toast(err.message || 'Échec de l’envoi Wake-on-LAN', 'error');
+  }
+}
 function hostMenu(h) {
+  const wolItem = h.mac ? [{ icon: 'bolt', label: 'Allumer (Wake-on-LAN)', run: () => wakeHost(h) }] : [];
   if (isRdpHost(h)) return [
     { icon: 'monitor', label: 'Ouvrir le bureau (IronRDP)', run: () => openRdp(h) },
+    ...wolItem,
     '-',
     { icon: 'edit', label: 'Modifier', run: () => editRdp(h) },
+    { icon: 'paint', label: 'Apparence…', run: () => { lookTarget = h.id; openSettings('groups'); } },
+    { icon: 'trash', label: 'Supprimer', danger: true, run: () => deleteHost(h) },
+  ];
+  if (isVncHost(h)) return [
+    { icon: 'tv', label: 'Ouvrir le bureau (VNC)', run: () => openVnc(h) },
+    ...wolItem,
+    '-',
+    { icon: 'edit', label: 'Modifier', run: () => editVnc(h) },
     { icon: 'paint', label: 'Apparence…', run: () => { lookTarget = h.id; openSettings('groups'); } },
     { icon: 'trash', label: 'Supprimer', danger: true, run: () => deleteHost(h) },
   ];
   return [
     { icon: 'terminal', label: 'Ouvrir un terminal', run: () => open(h) },
     { icon: 'folder', label: 'Parcourir les fichiers', run: () => openFiles(h) },
+    ...wolItem,
     '-',
     { icon: 'edit', label: 'Modifier', run: () => editHost(h) },
     { icon: 'paint', label: 'Apparence…', run: () => { lookTarget = h.id; openSettings('groups'); } },
@@ -118,6 +140,12 @@ function authBadge(h) {
     b.setAttribute('aria-label', label); b.setAttribute('role', 'img');
     return b;
   }
+  if (isVncHost(h)) {
+    const label = 'Bureau distant VNC';
+    const b = el('span', { className: 'au key', title: label }, icon('tv'));
+    b.setAttribute('aria-label', label); b.setAttribute('role', 'img');
+    return b;
+  }
   const [ico, cls, label] = h.hasAppKey ? ['keygen', 'key', 'Connexion par la clé CometSSH'] : h.hasKey ? ['key', 'key', h.hasPassword ? 'Connexion par clé SSH (mot de passe aussi enregistré)' : 'Connexion par clé SSH']
     : h.hasPassword ? ['password', 'pw', 'Connexion par mot de passe'] : ['alert', 'none', 'Identifiants à compléter : ouvrez « Modifier »'];
   const b = el('span', { className: 'au ' + cls, title: label }, icon(ico));
@@ -130,6 +158,7 @@ function authBadge(h) {
 function hostRow(h) {
   const mode = openModeOf(h);
   const rdpOnly = isRdpHost(h);
+  const vncOnly = isVncHost(h);
   const quick = (ico, short, label, run, def) => {
     const b = iconBtn(ico, `${label} · ${h.name}${def ? ' · aussi au clic sur la ligne' : ''}`, run, 'hq' + (def ? ' def' : ''));
     b.setAttribute('aria-label', `${label} de ${h.name}`);
@@ -139,15 +168,22 @@ function hostRow(h) {
   const av = avatar(h);
   av.append(el('span', { className: 'dot' }));
   const row = el('div', { className: 'host' },
-    el('button', { type: 'button', className: 'open', title: rdpOnly ? `${h.name} : ouvrir le bureau (IronRDP)` : `${h.name} : ${OPEN_LABELS[openModeOf(h)].toLowerCase()}`, onclick: () => openHost(h) },
+    el('button', { type: 'button', className: 'open', title: rdpOnly ? `${h.name} : ouvrir le bureau (IronRDP)` : vncOnly ? `${h.name} : ouvrir le bureau (VNC)` : `${h.name} : ${OPEN_LABELS[openModeOf(h)].toLowerCase()}`, onclick: () => openHost(h) },
       av,
       el('span', { className: 'hl' }, el('span', { className: 'hn', textContent: h.name }),
         el('span', { className: 'hs' }, authBadge(h), el('span', { className: 'ha', textContent: sub(h) })))),
     el('div', { className: 'hacts', role: 'group', 'aria-label': 'Actions pour ' + h.name },
       ...(rdpOnly
-        ? [quick('monitor', 'RDP', 'Bureau distant (IronRDP)', () => openRdp(h), true), iconBtn('edit', 'Modifier ' + h.name, () => editRdp(h), 'hq hedit')]
+        ? [quick('monitor', 'RDP', 'Bureau distant (IronRDP)', () => openRdp(h), true),
+           ...(h.mac ? [iconBtn('bolt', `Allumer ${h.name} (Wake-on-LAN)`, () => wakeHost(h), 'hq')] : []),
+           iconBtn('edit', 'Modifier ' + h.name, () => editRdp(h), 'hq hedit')]
+        : vncOnly
+        ? [quick('tv', 'VNC', 'Bureau distant (VNC)', () => openVnc(h), true),
+           ...(h.mac ? [iconBtn('bolt', `Allumer ${h.name} (Wake-on-LAN)`, () => wakeHost(h), 'hq')] : []),
+           iconBtn('edit', 'Modifier ' + h.name, () => editVnc(h), 'hq hedit')]
         : [quick('terminal', 'SSH', 'Terminal (SSH)', () => open(h), mode !== 'files'),
            quick('folder', 'SFTP', 'Fichiers (SFTP)', () => openFiles(h), mode !== 'term'),
+           ...(h.mac ? [iconBtn('bolt', `Allumer ${h.name} (Wake-on-LAN)`, () => wakeHost(h), 'hq')] : []),
            iconBtn('edit', 'Modifier ' + h.name, () => editHost(h), 'hq hedit')])));
   row.dataset.host = h.id;
   return row;
@@ -193,7 +229,7 @@ function render() {
 }
 function refreshDots() {
   for (const node of document.querySelectorAll('[data-host]')) {
-    const ts = tabs.filter(t => (t.kind === 'term' || t.kind === 'rdp') && t.hostId === node.dataset.host);
+    const ts = tabs.filter(t => (t.kind === 'term' || t.kind === 'rdp' || t.kind === 'vnc') && t.hostId === node.dataset.host);
     node.dataset.state = ts.some(t => t.state === 'on') ? 'on' : ts.some(t => t.state === 'wait') ? 'wait' : '';
   }
   markHosts();
@@ -465,7 +501,7 @@ function editHost(h = null) {
   form.reset(); hostKit.reset();
   $('#hostTitle').textContent = h ? 'Modifier ' + h.name : 'Nouveau serveur';
   $('#hostDelete').hidden = !h;
-  if (h) for (const k of ['name', 'group', 'address', 'port', 'username']) field(k).value = h[k];
+  if (h) for (const k of ['name', 'group', 'address', 'port', 'username', 'mac', 'wolBroadcast']) if (h[k] != null) field(k).value = h[k];
   field('password').placeholder = h?.hasPassword ? 'Enregistré · laisser vide pour le conserver' : 'Mot de passe';
   field('key').placeholder = h?.hasKey ? 'Clé enregistrée · laisser vide pour la conserver' : '-----BEGIN OPENSSH PRIVATE KEY-----';
   const sudoIn = field('sudoPassword');
@@ -473,6 +509,8 @@ function editHost(h = null) {
   sudoIn.placeholder = h?.hasSudoPassword ? 'Enregistré · laisser vide pour le conserver' : 'Pour le collage sur demande (sudo, su…)';
   $('#sudoSummary').textContent = h?.hasSudoPassword ? 'Mot de passe sudo enregistré (cliquez pour modifier ou supprimer)' : 'Mot de passe sudo différent (facultatif)';
   $('#sudoBox').open = !!h?.hasSudoPassword;
+  $('#wolSummary').textContent = h?.mac ? `Wake-on-LAN (${h.mac})` : 'Wake-on-LAN (facultatif)';
+  $('#wolBox').open = !!h?.mac;
   $('#clearPassword').hidden = !h?.hasPassword;
   $('#clearKey').hidden = !h?.hasKey;
   $('#clearSudoPassword').hidden = !h?.hasSudoPassword;
@@ -489,12 +527,10 @@ function showFp() {
   $('#fpText').textContent = editing?.fp || 'Pas encore confirmée : tant qu’elle ne l’est pas, CometSSH n’envoie pas les identifiants enregistrés. Vérifiez-la ci-contre.';
 }
 $('#add').onclick = e => {
-  if (typeof rdpAvailable !== 'undefined' && rdpAvailable) {
-    menu(e.currentTarget, [
-      { icon: 'terminal', label: 'Serveur SSH', run: () => editHost() },
-      { icon: 'monitor', label: 'Bureau RDP (IronRDP)', run: () => editRdp() },
-    ]);
-  } else editHost();
+  const items = [{ icon: 'terminal', label: 'Serveur SSH', run: () => editHost() }];
+  if (typeof rdpAvailable !== 'undefined' && rdpAvailable) items.push({ icon: 'monitor', label: 'Bureau RDP (IronRDP)', run: () => editRdp() });
+  items.push({ icon: 'tv', label: 'Bureau VNC', run: () => editVnc() });
+  menu(e.currentTarget, items);
 };
 let editingRdp = null;
 const rdpForm = $('#rdpForm');
@@ -512,6 +548,10 @@ function editRdp(h = null) {
   rdpField('port').value = h?.port || 3389;
   rdpField('username').value = h?.username || '';
   rdpField('domain').value = h?.domain || '';
+  rdpField('mac').value = h?.mac || '';
+  rdpField('wolBroadcast').value = h?.wolBroadcast || '';
+  $('#rdpWolSummary').textContent = h?.mac ? `Wake-on-LAN (${h.mac})` : 'Wake-on-LAN (facultatif)';
+  $('#rdpWolBox').open = !!h?.mac;
   rdpField('rdpPassword').placeholder = h?.hasRdpPassword ? 'Enregistré · laisser vide pour le conserver' : 'Facultatif (connexion en 1 clic si renseigné)';
   $('#clearRdpOnlyPassword').hidden = !h?.hasRdpPassword;
   $('#rdpError').textContent = '';
@@ -536,6 +576,8 @@ rdpForm.onsubmit = async e => {
     port: Number(rdpField('port').value) || 3389,
     username: rdpField('username').value.trim(),
     domain: rdpField('domain').value.trim(),
+    mac: rdpField('mac').value.trim(),
+    wolBroadcast: rdpField('wolBroadcast').value.trim(),
   };
   if (rdpField('rdpPassword').value) data.rdpPassword = rdpField('rdpPassword').value;
   if (rdpField('clearRdpPassword').checked) data.clearRdpPassword = true;
@@ -546,6 +588,62 @@ rdpForm.onsubmit = async e => {
     toast(editingRdp ? `${data.name} mis à jour` : `${data.name} ajouté`, 'ok');
     load();
   } catch (err) { $('#rdpError').textContent = err.message; }
+  busy(b, false);
+};
+let editingVnc = null;
+const vncForm = $('#vncForm');
+const vncField = k => vncForm.elements[k];
+function editVnc(h = null) {
+  editingVnc = h;
+  vncForm.reset();
+  $('#vncTitle').textContent = h ? 'Modifier ' + h.name : 'Nouveau bureau VNC';
+  $('#vncDelete').hidden = !h;
+  if (h) {
+    vncField('name').value = h.name || '';
+    vncField('group').value = h.group || '';
+    vncField('address').value = h.address || '';
+  }
+  vncField('port').value = h?.port || 5900;
+  vncField('username').value = h?.username || '';
+  vncField('mac').value = h?.mac || '';
+  vncField('wolBroadcast').value = h?.wolBroadcast || '';
+  $('#vncWolSummary').textContent = h?.mac ? `Wake-on-LAN (${h.mac})` : 'Wake-on-LAN (facultatif)';
+  $('#vncWolBox').open = !!h?.mac;
+  vncField('vncPassword').placeholder = h?.hasVncPassword ? 'Enregistré · laisser vide pour le conserver' : 'Facultatif (connexion en 1 clic si renseigné)';
+  $('#clearVncOnlyPassword').hidden = !h?.hasVncPassword;
+  $('#vncError').textContent = '';
+  closeDrawer();
+  openModal($('#vncDialog'));
+  vncField('name').focus();
+}
+$('#vncDelete').onclick = async () => {
+  const h = editingVnc;
+  if (!h) return;
+  $('#vncDialog').close();
+  await deleteHost(h);
+};
+vncForm.onsubmit = async e => {
+  e.preventDefault();
+  const b = $('#vncSave');
+  const data = {
+    kind: 'vnc',
+    name: vncField('name').value.trim(),
+    group: vncField('group').value.trim(),
+    address: vncField('address').value.trim(),
+    port: Number(vncField('port').value) || 5900,
+    username: vncField('username').value.trim(),
+    mac: vncField('mac').value.trim(),
+    wolBroadcast: vncField('wolBroadcast').value.trim(),
+  };
+  if (vncField('vncPassword').value) data.vncPassword = vncField('vncPassword').value;
+  if (vncField('clearVncPassword').checked) data.clearVncPassword = true;
+  busy(b, true);
+  try {
+    await api(editingVnc ? '/api/hosts/' + editingVnc.id : '/api/hosts', editingVnc ? 'PUT' : 'POST', data);
+    $('#vncDialog').close();
+    toast(editingVnc ? `${data.name} mis à jour` : `${data.name} ajouté`, 'ok');
+    load();
+  } catch (err) { $('#vncError').textContent = err.message; }
   busy(b, false);
 };
 /* « Vérifier l'empreinte » : CometSSH récupère celle que présente le serveur, sans s'authentifier (rien n'est envoyé).

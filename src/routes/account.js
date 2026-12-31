@@ -6,6 +6,7 @@ const config = require('../config');
 const { isHttps, proxyStatus } = require('../net');
 const { db, save, seal, audit } = require('../store');
 const auth = require('../auth');
+const webauthn = require('../webauthn');
 const sessions = require('../sessions');
 const { verify, factor, TOO_MANY } = require('../confirm');
 
@@ -16,6 +17,7 @@ module.exports = router => {
     const a = db.admin;
     send(200, {
       user: a?.user || null, mode: a ? 'account' : 'password', totp: !!a?.totp,
+      passkeys: webauthn.listPasskeys(), passkeyEligible: webauthn.eligible(req),
       lock: db.loginLock || null, recoveryLeft: a?.recovery?.length ?? 0, sessions: sessions.list(sid), policy: sessions.policy(),
       network: { weakKey: config.WEAK_KEY, domain: config.DOMAIN || null, https: isHttps(req), allow: config.allowList, proxy: proxyStatus(req) },
     });
@@ -86,5 +88,34 @@ module.exports = router => {
     const n = body.id === 'others' ? sessions.endOthers(sid) : sessions.endByPublicId(body.id, sid);
     audit(req, 'sessions fermées', String(n));
     send(200, { closed: n });
+  });
+
+  // Passkeys (WebAuthn) : ajout et suppression protégés par confirmation d'identité (mot de passe + 2FA).
+  router.post('/api/account/passkeys/start', async ctx => {
+    if (!await verify(ctx) || !factor(ctx)) return;
+    try {
+      const options = await webauthn.startRegistration(ctx.req, ctx.sid);
+      ctx.send(200, { options });
+    } catch (e) {
+      ctx.send(400, { error: e.message });
+    }
+  });
+
+  router.post('/api/account/passkeys/finish', async ({ req, send, body, sid }) => {
+    try {
+      const pk = await webauthn.finishRegistration(req, sid, body.response, body.name);
+      audit(req, 'passkey ajoutée', pk.name);
+      send(201, pk);
+    } catch (e) {
+      send(400, { error: e.message });
+    }
+  });
+
+  router.post('/api/account/passkeys/remove', async ctx => {
+    if (!await verify(ctx) || !factor(ctx)) return;
+    const removed = webauthn.removePasskey(String(ctx.body.id || ''));
+    if (!removed) return ctx.send(404, { error: 'Passkey introuvable' });
+    audit(ctx.req, 'passkey supprimée', removed.name);
+    ctx.send(200, { ok: true });
   });
 };

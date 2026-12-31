@@ -72,6 +72,8 @@ document.addEventListener('keydown', e => {
 function otpStep(on) {
   const f = $('#login');
   $('#loginOtp').hidden = !on; $('#loginPw').hidden = on; $('#loginUser').hidden = on || loginMode !== 'account';
+  const pkBtn = $('#loginPasskeyBtn');
+  if (pkBtn) pkBtn.hidden = on || !(typeof passkeysAvailable !== 'undefined' && passkeysAvailable && typeof passkeySupported === 'function' && passkeySupported());
   f.elements.otp.value = ''; f.elements.password.required = !on;
   $('#loginBtn').firstChild.textContent = on ? 'Vérifier ' : 'Se connecter ';
   setTimeout(() => (on ? f.elements.otp : f.elements.password).focus(), 30);

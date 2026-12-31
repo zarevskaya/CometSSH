@@ -35,6 +35,8 @@ function show(screen) {
     const f = $('#login'), account = loginMode === 'account';
     $('#loginOtp').hidden = true; $('#loginPw').hidden = false; f.elements.password.required = true;
     $('#loginUser').hidden = !account; f.elements.username.required = account;
+    const pkBtn = $('#loginPasskeyBtn');
+    if (pkBtn) pkBtn.hidden = !(typeof passkeysAvailable !== 'undefined' && passkeysAvailable && typeof passkeySupported === 'function' && passkeySupported());
     setTimeout(() => (account && !f.elements.username.value ? f.elements.username : f.elements.password).focus(), 50);
   }
 }

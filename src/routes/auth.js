@@ -5,6 +5,7 @@ const { RULES, validPassword } = require('../util');
 const fs = require('fs'), path = require('path');
 const { DATA, db, save, audit, record } = require('../store');
 const auth = require('../auth');
+const webauthn = require('../webauthn');
 const sessions = require('../sessions');
 const { verify, factor } = require('../confirm');
 
@@ -78,7 +79,7 @@ module.exports = router => {
   // État public : installation à faire, session active, mode de connexion, apparence (pour la page de connexion).
   router.get('/api/status', ({ req, send }) =>
     send(200, { setup: auth.setup.pending(), loggedIn: sessions.authed(req), mode: db.admin ? 'account' : 'password',
-      rdpAvailable: require('../rdpgw').enabled(), ...appearanceView() }),
+      rdpAvailable: require('../rdpgw').enabled(), passkeys: webauthn.hasPasskeys(), ...appearanceView() }),
   { public: true });
 
   router.post('/api/setup', async ({ req, send, body, ip, limited, failed }) => {
@@ -130,6 +131,34 @@ module.exports = router => {
     save();
     audit(req, 'connexion', db.admin?.user || '');
     return send(200, db.loginLock ? { locked: { since: db.loginLock.since, n: db.loginLock.n } } : {}, { 'Set-Cookie': sessions.start(req, ip) });
+  }, { public: true });
+
+  // Connexion par Passkey (WebAuthn) : remplace mot de passe + 2FA en une étape.
+  router.post('/api/login/passkey/start', async ({ req, send, ip, limited }) => {
+    if (auth.setup.pending()) return send(409, { error: 'Installation à terminer', setup: true });
+    if (limited()) return send(429, TOO_MANY);
+    if (db.loginLock && !knownIp(ip) && !unlockFileFound()) return send(423, LOCKED);
+    try {
+      const data = await webauthn.startAuthentication(req);
+      return send(200, data);
+    } catch (e) {
+      return send(400, { error: e.message });
+    }
+  }, { public: true });
+
+  router.post('/api/login/passkey/finish', async ({ req, send, body, ip, attempt, failed, succeeded }) => {
+    if (auth.setup.pending()) return send(409, { error: 'Installation à terminer', setup: true });
+    if (!attempt()) return send(429, TOO_MANY);
+    if (db.loginLock && !knownIp(ip) && !unlockFileFound()) { succeeded(); return send(423, LOCKED); }
+    try {
+      const pk = await webauthn.finishAuthentication(req, String(body.challengeId || ''), body.response);
+      succeeded(); accountGood(); rememberIp(ip); save();
+      audit(req, 'connexion par passkey', `${db.admin?.user || ''} (${pk.name})`);
+      return send(200, db.loginLock ? { locked: { since: db.loginLock.since, n: db.loginLock.n } } : {}, { 'Set-Cookie': sessions.start(req, ip) });
+    } catch (e) {
+      failed(); audit(req, 'passkey refusée', db.admin?.user || '');
+      return send(401, { error: e.message || 'Authentification par passkey refusée' });
+    }
   }, { public: true });
 
   router.post('/api/logout', ({ req, send, sid }) => {

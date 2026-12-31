@@ -109,6 +109,7 @@
       <button type="button" class="link" id="loginBackBtn">← Revenir au mot de passe</button>
     </div>
     <button class="btn primary lg" id="loginBtn">Se connecter <svg class="i"><use href="#i-arrow"/></svg></button>
+    <button type="button" class="btn ghost lg" id="loginPasskeyBtn" hidden><svg class="i"><use href="#i-key"/></svg>Se connecter avec une passkey</button>
     <p class="error" id="loginError" role="alert"></p>
   </div>
   <p class="login-foot"><svg class="i"><use href="#i-shield"/></svg> Mots de passe des serveurs chiffrés · connexions enregistrées dans le journal</p>
@@ -374,6 +375,16 @@
         <small class="help">Facultatif. Si renseigné, il sera utilisé à la place du mot de passe SSH lors des demandes sudo/su. Laissez vide pour utiliser directement le mot de passe SSH.</small>
       </div>
     </details>
+    <details class="ak-auto" id="wolBox">
+      <summary id="wolSummary">Wake-on-LAN (facultatif)</summary>
+      <div class="ak-auto-body">
+        <div class="grid2">
+          <label class="field"><span>Adresse MAC</span><input name="mac" maxlength="32" placeholder="AA:BB:CC:DD:EE:FF" spellcheck="false" autocomplete="off"></label>
+          <label class="field"><span>Broadcast IPv4</span><input name="wolBroadcast" maxlength="32" placeholder="255.255.255.255" spellcheck="false" autocomplete="off"></label>
+        </div>
+        <small class="help">Permet d’allumer la machine en un clic. En Docker, utilisez <code>network_mode: host</code> (ou l’IP de broadcast du réseau local) pour que le paquet UDP atteigne le LAN.</small>
+      </div>
+    </details>
     <div class="fp" id="fpBox" hidden><svg class="i"><use href="#i-shield"/></svg>
       <div class="hl"><span>Empreinte du serveur</span><code id="fpText"></code></div>
       <button type="button" class="btn sm ghost" id="verifyFp">Vérifier l’empreinte</button></div>
@@ -404,12 +415,55 @@
     </div>
     <label>Mot de passe RDP<input name="rdpPassword" type="password" placeholder="Facultatif (connexion en 1 clic si renseigné)" autocomplete="off" data-bwignore="true" data-lpignore="true" data-1p-ignore="true"></label>
     <label class="check" id="clearRdpOnlyPassword" hidden><input type="checkbox" name="clearRdpPassword"> Supprimer le mot de passe enregistré</label>
+    <details class="ak-auto" id="rdpWolBox">
+      <summary id="rdpWolSummary">Wake-on-LAN (facultatif)</summary>
+      <div class="ak-auto-body">
+        <div class="row2">
+          <label>Adresse MAC<input name="mac" maxlength="32" placeholder="AA:BB:CC:DD:EE:FF" spellcheck="false" autocomplete="off"></label>
+          <label>Broadcast IPv4<input name="wolBroadcast" maxlength="32" placeholder="255.255.255.255" spellcheck="false" autocomplete="off"></label>
+        </div>
+        <small class="help">Permet de réveiller le PC Windows avant d’ouvrir le bureau. En Docker, utilisez <code>network_mode: host</code> (ou l’IP de broadcast du LAN).</small>
+      </div>
+    </details>
     <p class="error" id="rdpError" role="alert"></p>
   </div>
   <div class="dfoot">
     <button type="button" class="btn ghost del" id="rdpDelete" hidden><svg class="i"><use href="#i-trash"/></svg>Supprimer</button>
     <span class="spacer"></span>
     <button type="button" class="btn ghost" data-close>Annuler</button><button class="btn primary" id="rdpSave">Enregistrer</button>
+  </div>
+</form></dialog>
+
+<dialog id="vncDialog"><form id="vncForm" class="dform" autocomplete="off">
+  <div class="dhead"><h2 id="vncTitle">Nouveau bureau VNC</h2><button type="button" class="ib" data-close aria-label="Fermer"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="dbody">
+    <div class="row2">
+      <label>Nom<input name="name" required placeholder="Console VM / Raspberry Pi" autocomplete="off"></label>
+      <label>Groupe<input name="group" list="groupList" placeholder="VMs, Lab…" autocomplete="off"></label>
+    </div>
+    <div class="row2">
+      <label>Adresse / IP<input name="address" required placeholder="192.168.1.55" autocomplete="off"></label>
+      <label>Port VNC<input name="port" type="number" min="1" max="65535" value="5900"></label>
+    </div>
+    <label>Utilisateur (facultatif)<input name="username" placeholder="Uniquement pour certains serveurs VNC" autocomplete="off"></label>
+    <label>Mot de passe VNC<input name="vncPassword" type="password" placeholder="Facultatif (connexion en 1 clic si renseigné)" autocomplete="off" data-bwignore="true" data-lpignore="true" data-1p-ignore="true"></label>
+    <label class="check" id="clearVncOnlyPassword" hidden><input type="checkbox" name="clearVncPassword"> Supprimer le mot de passe enregistré</label>
+    <details class="ak-auto" id="vncWolBox">
+      <summary id="vncWolSummary">Wake-on-LAN (facultatif)</summary>
+      <div class="ak-auto-body">
+        <div class="row2">
+          <label>Adresse MAC<input name="mac" maxlength="32" placeholder="AA:BB:CC:DD:EE:FF" spellcheck="false" autocomplete="off"></label>
+          <label>Broadcast IPv4<input name="wolBroadcast" maxlength="32" placeholder="255.255.255.255" spellcheck="false" autocomplete="off"></label>
+        </div>
+        <small class="help">Permet d’allumer la machine avant d’ouvrir la session VNC.</small>
+      </div>
+    </details>
+    <p class="error" id="vncError" role="alert"></p>
+  </div>
+  <div class="dfoot">
+    <button type="button" class="btn ghost del" id="vncDelete" hidden><svg class="i"><use href="#i-trash"/></svg>Supprimer</button>
+    <span class="spacer"></span>
+    <button type="button" class="btn ghost" data-close>Annuler</button><button class="btn primary" id="vncSave">Enregistrer</button>
   </div>
 </form></dialog>
 

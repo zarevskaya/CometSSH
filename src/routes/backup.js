@@ -17,7 +17,7 @@ const auth = require('../auth');
 const appkey = require('../appkey');
 const { confirmed } = require('../confirm');
 const { SETTINGS, OPEN_MODES } = require('./settings');
-const { rdpHostFields } = require('./hosts');
+const { rdpHostFields, vncHostFields } = require('./hosts');
 const { cleanLook } = require('../look');
 const { validId } = require('../util');
 const notifyRoutes = require('./notify');
@@ -61,6 +61,8 @@ async function build({ chosen, settings, notifyView, withSecrets, sealAll, passp
     out.hosts = chosen.map(h => ({
       id: h.id, name: h.name, group: h.group || '', address: h.address, port: h.port, username: h.username,
       ...(h.kind === 'rdp' && { kind: 'rdp', ...(h.domain && { domain: h.domain }) }),
+      ...(h.kind === 'vnc' && { kind: 'vnc' }),
+      ...(h.mac && { mac: h.mac }), ...(h.wolBroadcast && { wolBroadcast: h.wolBroadcast }),
       ...(h.fp && { fp: h.fp }), ...(h.open && { open: h.open }), ...(h.look && { look: h.look }),
     }));
     if (withSecrets) {
@@ -140,10 +142,11 @@ module.exports = router => {
       if (file.hosts.length > MAX_HOSTS) return send(400, { error: 'Trop de serveurs dans ce fichier' });
       for (const [i, h] of file.hosts.entries()) {
         const isRdp = h && typeof h === 'object' && h.kind === 'rdp';
-        const fields = h && typeof h === 'object' && (isRdp ? rdpHostFields(h) : hostFields(h));
+        const isVnc = h && typeof h === 'object' && h.kind === 'vnc';
+        const fields = h && typeof h === 'object' && (isRdp ? rdpHostFields(h) : isVnc ? vncHostFields(h) : hostFields(h));
         if (!fields) return send(400, { error: `Serveur n° ${i + 1} invalide dans le fichier` });
         incoming.push({ i, ref: validId(h.id) ? h.id : null,   // identifiant repris seulement s'il est au format habituel (F1)
-           fields, fp: !isRdp && FP.test(h.fp) ? h.fp : undefined, open: OPEN_MODES.includes(h.open) ? h.open : undefined, look: cleanLook(h.look) || undefined, secret: {} });
+           fields, fp: !isRdp && !isVnc && FP.test(h.fp) ? h.fp : undefined, open: OPEN_MODES.includes(h.open) ? h.open : undefined, look: cleanLook(h.look) || undefined, secret: {} });
       }
     }
     // Phrase de passe : pour les identifiants des serveurs et/ou le jeton et le mot de passe des notifications.
@@ -189,14 +192,16 @@ module.exports = router => {
       }
       for (const h of incoming) {
         if (pick && !pick.has(h.i)) { result.skipped++; continue; }
-        const isRdp = h.fields.kind === 'rdp';
-        const has = isRdp ? !!h.secret.rdpPassword : hasCredential(h.secret);
-        if (!isRdp && h.secret.appKey && fileKey) { if (takeFileKey) needFileKey = true; else result.appKeyKept = (result.appKeyKept || 0) + 1; }
-        const existing = db.hosts.find(x => (x.kind === 'rdp') === isRdp && sameTarget(x, h.fields));
+        const kind = h.fields.kind || 'ssh';
+        const isDesktop = kind === 'rdp' || kind === 'vnc';
+        const has = kind === 'rdp' ? !!h.secret.rdpPassword : kind === 'vnc' ? !!h.secret.vncPassword : hasCredential(h.secret);
+        if (!isDesktop && h.secret.appKey && fileKey) { if (takeFileKey) needFileKey = true; else result.appKeyKept = (result.appKeyKept || 0) + 1; }
+        const existing = db.hosts.find(x => (x.kind || 'ssh') === kind && sameTarget(x, h.fields));
         if (existing) {
           // Déjà là : on ne remplace ses identifiants que si le fichier en apporte.
           if (body.mode !== 'update' && !pick) { result.skipped++; continue; }
           hostChanged(existing.id);
+          delete existing.mac; delete existing.wolBroadcast;
           Object.assign(existing, h.fields, has ? { secret: sealHost(existing.id, h.secret) } : {});
           if (h.fp) existing.fp = h.fp;
           if (h.open) existing.open = h.open; else delete existing.open;
@@ -207,7 +212,7 @@ module.exports = router => {
         const id = h.ref && !findHost(h.ref) ? h.ref : crypto.randomUUID();
         db.hosts.push({ id, ...h.fields, ...(h.fp && { fp: h.fp }), ...(h.open && { open: h.open }), ...(h.look && { look: h.look }), secret: sealHost(id, h.secret) });
         result.added++;
-        if (!isRdp && !has) result.incomplete++;
+        if (!isDesktop && !has) result.incomplete++;
       }
     }
     if (needFileKey && db.appKey?.public !== fileKey.public) {

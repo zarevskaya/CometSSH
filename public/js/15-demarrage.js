@@ -20,6 +20,7 @@
   if (st.itemColor) applyItemColor(st.itemColor);
   if (st.progress) applyProgress(st.progress);
   if (typeof rdpAvailable !== 'undefined') rdpAvailable = !!st.rdpAvailable;
+  if (typeof passkeysAvailable !== 'undefined') passkeysAvailable = !!st.passkeys;
   loginMode = st.mode || 'password';
   if (st.setup) return wizard.start(0);
   if (!st.loggedIn) { sessionStorage.removeItem('bastion.wizard'); return show('login'); }

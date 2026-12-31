@@ -10,6 +10,7 @@ const { serveAsset } = require('./assets');
 const { createRouter } = require('./router');
 const terminal = require('./terminal');
 const rdpgw = require('./rdpgw');
+const vncgw = require('./vncgw');
 const leave = require('./leave');
 const sftp = require('./sftp');
 
@@ -107,6 +108,7 @@ const server = http.createServer(async (req, res) => {
 });
 terminal.attach(server);
 rdpgw.attachUpgrade(server);
+vncgw.attachUpgrade(server);
 
 // Pas de limite de durée sur le corps des requêtes (gros envois SFTP), mais en-têtes limités à 20 s
 // et connexions inactives fermées : un client lent ne peut pas monopoliser le serveur.
@@ -129,6 +131,7 @@ function shutdown(signal) {
   server.close();
   terminal.closeAll();
   rdpgw.closeAll();
+  vncgw.closeAll();
   sftp.closeAll();
   flushLog();
   setTimeout(() => process.exit(0), 1500).unref();   // laisse partir les derniers messages

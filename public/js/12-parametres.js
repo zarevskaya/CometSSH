@@ -169,6 +169,31 @@ function renderSecurity(body, saved) {
   body.append(group(['Double authentification ', acct.mode === 'account' && pill(acct.totp, 'Active', 'Inactive')],
     'Un code temporaire généré par une application sur votre téléphone, en plus du mot de passe.', tfa));
 
+  // Clés d'accès (Passkeys / WebAuthn)
+  const pks = acct.passkeys || [];
+  if (typeof passkeysAvailable !== 'undefined') passkeysAvailable = pks.length > 0;
+  const pkBox = el('div', { className: 'stack' });
+  if (acct.mode !== 'account') {
+    pkBox.append(el('p', { className: 'muted', textContent: 'Créez d’abord un compte administrateur (section Compte) pour utiliser les passkeys.' }));
+  } else if (!acct.passkeyEligible) {
+    pkBox.append(el('p', { className: 'muted', textContent: 'Les passkeys (Face ID, Touch ID, Windows Hello, YubiKey) nécessitent un nom de domaine en HTTPS (DOMAIN) ou localhost.' }));
+  } else {
+    if (pks.length) {
+      pkBox.append(el('div', { className: 'sessions' }, ...pks.map(pk =>
+        el('div', { className: 'sess' },
+          el('span', { className: 'hico' }, icon('key')),
+          el('span', { className: 'hl' },
+            el('span', { className: 'hn', textContent: pk.name }),
+            el('span', { className: 'hs', textContent: `Ajoutée ${pk.createdAt ? ago(pk.createdAt) : ''}${pk.lastUsed ? ` · utilisée ${ago(pk.lastUsed)}` : ''}` })),
+          iconBtn('trash', 'Supprimer cette passkey', () => removePasskeyFlow(pk))))));
+    } else {
+      pkBox.append(el('p', { className: 'muted', textContent: 'Aucune passkey enregistrée. Ajoutez votre téléphone, ordinateur ou clé matérielle pour vous connecter en 1 seconde.' }));
+    }
+    pkBox.append(el('div', { className: 'row-end' }, button('key', 'Ajouter une passkey', () => addPasskeyFlow(), 'primary')));
+  }
+  body.append(group(['Clés d’accès (Passkeys) ', acct.mode === 'account' && pill(pks.length > 0, `${pks.length} active${pks.length > 1 ? 's' : ''}`, 'Aucune')],
+    'Connexion biométrique ou clé matérielle (Face ID, Touch ID, Windows Hello, YubiKey). Votre mot de passe reste utilisable en secours.', pkBox));
+
   // Durée des sessions
   const put = patch => saved(api('/api/settings', 'PUT', patch).then(r => { acct.policy = { idle: r.idle, maxHours: r.maxHours }; activity.setIdle(r.idle); return true; },
     err => { toast(err.message, 'error'); return false; }));
@@ -190,7 +215,7 @@ function renderSecurity(body, saved) {
     proxyRow(net.proxy),
     el('div', { className: 'row-end' }, button('file', 'Préparer le fichier .env…', () => envWizard.open(), 'primary'))));
 
-  const [g2fa, gIdle, gNet] = body.children;
+  const [g2fa, _gPk, gIdle, gNet] = body.children;
   // Sessions
   const list = el('div', { className: 'sessions' }, ...acct.sessions.map(x => {
     const d = device(x.ua);

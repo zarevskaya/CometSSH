@@ -102,9 +102,33 @@ function serveIronRdp(req, res) {
   return true;
 }
 
+// noVNC core (modules ES) : servi à la demande depuis le disque (0 Mo en RAM tant qu'aucune session VNC n'est ouverte).
+const NOVNC_ROOT = path.resolve(ROOT, 'node_modules/@novnc/novnc');
+function serveVnc(req, res, url) {
+  const rel = url.slice('/vnc/'.length);
+  if (!/^(core|vendor)\/[\w./-]+\.js$/.test(rel) || rel.includes('..')) return false;
+  const full = path.resolve(NOVNC_ROOT, rel);
+  if (!full.startsWith(NOVNC_ROOT + path.sep)) return false;
+  let st;
+  try { st = fs.statSync(full); } catch { return false; }
+  if (!st.isFile()) return false;
+  const etag = `"vnc-${st.size}-${Math.trunc(st.mtimeMs)}"`;
+  const headers = { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=604800', ETag: etag, Vary: 'Accept-Encoding' };
+  if (String(req.headers['if-none-match'] || '').split(/\s*,\s*/).includes(etag)) { res.writeHead(304, headers); res.end(); return true; }
+  if (req.method === 'HEAD') { res.writeHead(200, headers); res.end(); return true; }
+  const useGzip = /\bgzip\b/.test(String(req.headers['accept-encoding'] || ''));
+  res.writeHead(200, { ...headers, ...(useGzip ? { 'Content-Encoding': 'gzip' } : { 'Content-Length': st.size }) });
+  const stream = fs.createReadStream(full);
+  stream.on('error', () => res.destroy());
+  if (useGzip) stream.pipe(zlib.createGzip({ level: 4 })).pipe(res);
+  else stream.pipe(res);
+  return true;
+}
+
 // Sert le fichier si l'URL en est un (réponse envoyée dès qu'il est prêt) ; renvoie false sinon.
 function serveAsset(req, res, url) {
   if (url === '/iron-rdp/rdp.js' && (req.method === 'GET' || req.method === 'HEAD')) return serveIronRdp(req, res);
+  if (url.startsWith('/vnc/') && (req.method === 'GET' || req.method === 'HEAD')) return serveVnc(req, res, url);
   const a = assets.get(url);
   if (!a || (req.method !== 'GET' && req.method !== 'HEAD')) return false;
   const headers = { 'Content-Type': a.type, 'Cache-Control': a.cache, ETag: a.etag, Vary: 'Accept-Encoding' };

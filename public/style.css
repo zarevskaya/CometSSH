@@ -2079,7 +2079,10 @@ html.motion-off .ptr-pill.is-loading .ptr-ico{animation:none}
 /* Bureau distant RDP 100 % natif CometSSH (IronRDP WASM direct sur <canvas>) */
 .rdpbox{position:absolute;inset:0;padding:0;background:#0a0c12}
 .rdp-stage{position:relative;width:100%;height:100%;overflow:hidden;display:grid;place-items:center;background:#0a0c12}
-.rdp-canvas{width:100%;height:100%;object-fit:contain;outline:none;display:block}
+.rdp-canvas{width:100%;height:100%;object-fit:contain;outline:none;display:block;touch-action:none;transform-origin:center center;will-change:transform}
+.vnc-screen{width:100%;height:100%;overflow:hidden;background:#0a0c12}
+.vnc-screen>div{width:100%!important;height:100%!important}
+.rdp-kbd-proxy{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;pointer-events:none;font-size:16px}
 .rdp-bar{position:absolute;top:12px;left:50%;transform:translateX(-50%) translateY(-4px);display:flex;align-items:center;gap:6px;padding:5px 8px;
   border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(15,18,26,.88);
   box-shadow:0 12px 32px -12px rgba(0,0,0,.75);color:#f1f5f9;opacity:.28;transition:opacity .2s,transform .2s var(--ease);z-index:5}
@@ -2094,6 +2097,21 @@ html.motion-off .ptr-pill.is-loading .ptr-ico{animation:none}
 .rdp-tb-btn{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 8px;border-radius:7px;font-size:12px;color:#e2e8f0;transition:background .15s,color .15s}
 .rdp-tb-btn .i{width:13px;height:13px}
 .rdp-tb-btn:hover{background:rgba(255,255,255,.12);color:#fff}
+.rdp-tb-btn.active{background:color-mix(in srgb,var(--accent) 28%,transparent);color:#fff}
+.rdp-tb-btn.has-clip{background:rgba(52,211,153,.24);color:#6ee7b7}
+.rdp-clip{position:absolute;top:56px;left:50%;transform:translateX(-50%);width:min(420px,calc(100% - 24px));z-index:6;
+  display:grid;gap:8px;padding:12px 14px;border-radius:14px;border:1px solid var(--line2);background:var(--bg1);
+  box-shadow:0 20px 50px -20px rgba(0,0,0,.75);color:var(--text)}
+.rdp-clip-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px}
+.rdp-clip-ta{width:100%;min-height:84px;resize:vertical;padding:8px 10px;border-radius:9px;border:1px solid var(--line2);
+  background:var(--bg);color:var(--text);font:400 12.5px/1.45 var(--mono)}
+.rdp-clip-hint{font-size:11.5px;color:var(--text3)}
+.rdp-clip-acts{display:flex;justify-content:flex-end;gap:8px}
+.rdp-ripple{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;pointer-events:none;z-index:4;
+  border:2px solid rgba(255,255,255,.85);background:rgba(255,255,255,.18);opacity:0}
+.rdp-ripple.right{border-color:#60a5fa;background:rgba(96,165,250,.28)}
+.rdp-ripple.pop{animation:rdp-pop .38s ease-out forwards}
+@keyframes rdp-pop{0%{transform:scale(.4);opacity:.95}100%{transform:scale(1.6);opacity:0}}
 .rdp-overlay{position:absolute;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 94%,transparent);z-index:6;transition:opacity .2s}
 .rdp-overlay.hide{opacity:0;pointer-events:none}
 .rdp-card{display:grid;justify-items:center;gap:8px;padding:28px 34px;border-radius:16px;border:1px solid var(--line2);background:var(--bg1);box-shadow:0 24px 60px -24px rgba(0,0,0,.6);max-width:440px;text-align:center}
@@ -2102,7 +2120,8 @@ html.motion-off .ptr-pill.is-loading .ptr-ico{animation:none}
 .rdp-overlay.err .rdp-card strong{color:#f87171}
 .rdp-spin{width:22px;height:22px;margin:0 0 6px}
 .rdp-card-acts{display:flex;gap:8px;margin-top:10px}
-@media (max-width:640px){.rdp-tb-btn span{display:none}.rdp-bar{max-width:calc(100% - 20px)}}
+@media (hover:none){.rdp-bar{opacity:.9;transform:translateX(-50%) translateY(0)}}
+@media (max-width:640px){.rdp-tb-btn span{display:none}.rdp-badge strong{display:none}.rdp-bar{max-width:calc(100% - 16px);gap:3px;padding:4px 6px}}
 
 /* Densité compacte */
 html[data-density="compact"] .ghead{padding:8px 6px 4px;font-size:10.5px}

@@ -140,7 +140,7 @@ async function runOnce() {
   if (running) return;
   running = true;
   try {
-    const list = db.hosts.filter(h => h.kind !== 'rdp');
+    const list = db.hosts.filter(h => h.kind !== 'rdp' && h.kind !== 'vnc');
     // Serveurs supprimés : leur état est oublié.
     const ids = new Set(list.map(h => h.id));
     let pruned = false;
@@ -177,7 +177,7 @@ onHostChange(id => { live.delete(id); if (store().hosts[id]) { delete store().ho
 function status() {
   return {
     active: notify.active(), interval: INTERVAL / 60e3, last: lastRun, running,
-    hosts: db.hosts.filter(h => h.kind !== 'rdp').map(h => {
+    hosts: db.hosts.filter(h => h.kind !== 'rdp' && h.kind !== 'vnc').map(h => {
       const l = live.get(h.id), k = store().hosts[h.id];
       return { id: h.id, name: h.name, state: l?.state || 'unknown', at: l?.at || null, error: l?.error || null,
         since: k?.down ? k.since : null, disk: l?.disk ?? null };

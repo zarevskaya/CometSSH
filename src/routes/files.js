@@ -39,7 +39,7 @@ const version = st => `${st.mtime}:${st.size}`;
 const withSftp = handler => async ctx => {
   const host = findHost(ctx.params[0]);
   if (!host) return ctx.send(404);
-  if (host.kind === 'rdp') return ctx.send(400, { error: 'Explorateur SFTP réservé aux serveurs SSH' });
+  if (host.kind === 'rdp' || host.kind === 'vnc') return ctx.send(400, { error: 'Explorateur SFTP réservé aux serveurs SSH' });
   const where = p => `${host.name} ${p}`;
   return handler({ ...ctx, host, where, conn: await sftp.sftpFor(ctx.sid, host), ssh: () => sftp.sshFor(ctx.sid, host) });
 };

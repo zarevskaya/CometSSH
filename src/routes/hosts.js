@@ -8,14 +8,26 @@ const { OPEN_MODES } = require('./settings');
 const { cleanLook, cleanGroups, groupName, sameGroup, canonicalGroup } = require('../look');
 const { str } = require('../util');
 const { resolveTarget } = require('../net');
+const wol = require('../wol');
 
 function rdpHostFields(b) {
   const name = str(b.name, 100), address = str(b.address, 255), group = str(b.group ?? '', 100);
   const username = str(b.username ?? '', 128), domain = str(b.domain ?? '', 128);
   const port = b.port == null || b.port === '' ? 3389 : Number(b.port);
-  if (!name || !address || group === null || username === null || domain === null) return null;
+  const mac = wol.cleanMac(b.mac), wolBroadcast = wol.cleanBroadcast(b.wolBroadcast);
+  if (!name || !address || group === null || username === null || domain === null || mac === null || wolBroadcast === null) return null;
   if (!/^[\w.:%\-\[\]]+$/.test(address) || !Number.isInteger(port) || port < 1 || port > 65535) return null;
-  return { name, address, port, username, domain, group, kind: 'rdp' };
+  return { name, address, port, username, domain, group, kind: 'rdp', ...(mac && { mac }), ...(wolBroadcast && { wolBroadcast }) };
+}
+
+function vncHostFields(b) {
+  const name = str(b.name, 100), address = str(b.address, 255), group = str(b.group ?? '', 100);
+  const username = str(b.username ?? '', 128);
+  const port = b.port == null || b.port === '' ? 5900 : Number(b.port);
+  const mac = wol.cleanMac(b.mac), wolBroadcast = wol.cleanBroadcast(b.wolBroadcast);
+  if (!name || !address || group === null || username === null || mac === null || wolBroadcast === null) return null;
+  if (!/^[\w.:%\-\[\]]+$/.test(address) || !Number.isInteger(port) || port < 1 || port > 65535) return null;
+  return { name, address, port, username, group, kind: 'vnc', ...(mac && { mac }), ...(wolBroadcast && { wolBroadcast }) };
 }
 
 const { probeAllowed, TOO_MANY_PROBES } = require('../sessions');
@@ -66,6 +78,17 @@ module.exports = router => {
       audit(req, 'bureau RDP ajouté', fields.name);
       return send(201, publicHost(created));
     }
+    if (body.kind === 'vnc') {
+      const fields = vncHostFields(body);
+      if (!fields) return send(400, { error: 'Champs invalides : nom, adresse et port VNC (1-65535) requis' });
+      fields.group = canonicalGroup(fields.group, db.settings.groups);
+      const id = crypto.randomUUID();
+      const secret = mergeSecret({}, body);
+      const created = { id, ...fields, secret: sealHost(id, secret) };
+      db.hosts.push(created); save();
+      audit(req, 'bureau VNC ajouté', fields.name);
+      return send(201, publicHost(created));
+    }
     const fields = hostFields(body);
     if (!fields) return send(400, BAD_FIELDS);
     fields.group = canonicalGroup(fields.group, db.settings.groups);
@@ -91,12 +114,28 @@ module.exports = router => {
       if (!moved) { try { old = unsealHost(host); } catch {} }
       const secret = mergeSecret(old, body);
       hostChanged(host.id);
+      delete host.mac; delete host.wolBroadcast;
       Object.assign(host, fields, { secret: sealHost(host.id, secret) });
       delete host.fp;
       save(); audit(req, 'bureau RDP modifié', host.name);
       return send(200, publicHost(host));
     }
-    if (body.kind === 'rdp') return send(400, { error: 'Impossible de convertir un serveur SSH en bureau RDP' });
+    if (host.kind === 'vnc') {
+      const fields = vncHostFields(body);
+      if (!fields) return send(400, { error: 'Champs invalides : nom, adresse et port VNC (1-65535) requis' });
+      fields.group = canonicalGroup(fields.group, db.settings.groups);
+      const moved = !sameTarget(host, fields);
+      let old = {};
+      if (!moved) { try { old = unsealHost(host); } catch {} }
+      const secret = mergeSecret(old, body);
+      hostChanged(host.id);
+      delete host.mac; delete host.wolBroadcast;
+      Object.assign(host, fields, { secret: sealHost(host.id, secret) });
+      delete host.fp;
+      save(); audit(req, 'bureau VNC modifié', host.name);
+      return send(200, publicHost(host));
+    }
+    if (body.kind === 'rdp' || body.kind === 'vnc') return send(400, { error: 'Impossible de convertir un serveur SSH en bureau distant' });
     const fields = hostFields(body), fp = fields && fpOf(sid, fields, body);
     if (!fields) return send(400, BAD_FIELDS);
     fields.group = canonicalGroup(fields.group, db.settings.groups);
@@ -106,6 +145,7 @@ module.exports = router => {
     const secret = mergeSecret(old, body);
     if (!hasCredential(secret)) return send(400, moved ? MOVED : NO_SECRET);
     hostChanged(host.id);
+    delete host.mac; delete host.wolBroadcast;
     Object.assign(host, fields, { secret: sealHost(host.id, secret) });
     // Une empreinte confirmée ne se remplace pas ici (seulement par « Vérifier l'empreinte », avec le mot de passe).
     if (moved) { if (fp) host.fp = fp; else delete host.fp; }
@@ -174,7 +214,7 @@ module.exports = router => {
   router.post(/^\/api\/hosts\/([\w-]+)\/probe-fp$/, async ({ req, send, sid, params: [id] }) => {
     const host = findHost(id);
     if (!host) return send(404);
-    if (host.kind === 'rdp') return send(400, { error: 'Opération réservée aux serveurs SSH' });
+    if (host.kind === 'rdp' || host.kind === 'vnc') return send(400, { error: 'Opération réservée aux serveurs SSH' });
     if (!probeAllowed(sid)) return send(429, TOO_MANY_PROBES);
     const p = await probeFingerprint(host);
     if (!p.ok) return send(502, { error: `Serveur injoignable : ${p.error}` });
@@ -186,7 +226,7 @@ module.exports = router => {
     const { req, send, body, sid, params: [id] } = ctx;
     const host = findHost(id);
     if (!host) return send(404);
-    if (host.kind === 'rdp') return send(400, { error: 'Opération réservée aux serveurs SSH' });
+    if (host.kind === 'rdp' || host.kind === 'vnc') return send(400, { error: 'Opération réservée aux serveurs SSH' });
     if (!FP.test(body.fp || '') || !wasSeen(sid, host, body.fp))
       return send(400, { error: 'Empreinte inconnue : cliquez d’abord sur « Vérifier l’empreinte »' });
     if (!await confirmed(ctx)) return;
@@ -220,6 +260,43 @@ module.exports = router => {
     });
   });
 
+  // Jeton de session VNC natif à usage unique pour le relais WebSocket ↔ TCP (/jet/vnc).
+  router.post(/^\/api\/hosts\/([\w-]+)\/vnc-session$/, async ({ req, send, sid, params: [id] }) => {
+    const vncgw = require('../vncgw');
+    const host = findHost(id);
+    if (!host || host.kind !== 'vnc') return send(404, { error: 'Bureau VNC introuvable' });
+    if (!probeAllowed(sid)) return send(429, TOO_MANY_PROBES);
+    let ip;
+    try { ip = await resolveTarget(host.address); }
+    catch (e) { return send(403, { error: e.message || 'Adresse du serveur refusée' }); }
+    const port = host.port || 5900;
+    const token = vncgw.issueToken({ sid, ip, port });
+    let s = {};
+    try { s = unsealHost(host); } catch {}
+    audit(req, 'connexion VNC', host.name);
+    send(200, {
+      token,
+      wsPath: '/jet/vnc',
+      username: host.username || '',
+      password: s.vncPassword || '',
+    });
+  });
+
+  // Wake-on-LAN : envoie un paquet magique UDP (port 9) à l'adresse MAC enregistrée sur la fiche.
+  router.post(/^\/api\/hosts\/([\w-]+)\/wol$/, async ({ req, send, sid, params: [id] }) => {
+    const host = findHost(id);
+    if (!host) return send(404, { error: 'Serveur introuvable' });
+    if (!host.mac) return send(400, { error: 'Aucune adresse MAC renseignée pour cette machine' });
+    if (!probeAllowed(sid)) return send(429, TOO_MANY_PROBES);
+    try {
+      const r = await wol.wake(host.mac, { broadcast: host.wolBroadcast || '255.255.255.255' });
+      audit(req, 'Wake-on-LAN envoyé', `${host.name} (${r.mac})`);
+      send(200, { ok: true, mac: r.mac, broadcast: r.broadcast });
+    } catch (e) {
+      send(500, { error: `Envoi Wake-on-LAN impossible : ${e.message}` });
+    }
+  });
+
   router.delete(ONE, ({ req, send, params: [id] }) => {
     const host = findHost(id);
     if (!host) return send(404);
@@ -230,3 +307,4 @@ module.exports = router => {
   });
 };
 module.exports.rdpHostFields = rdpHostFields;
+module.exports.vncHostFields = vncHostFields;
