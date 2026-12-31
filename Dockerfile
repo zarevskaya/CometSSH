@@ -1,5 +1,5 @@
 # Node 24 : version LTS maintenue jusqu'en avril 2028.
-FROM node:24-alpine
+FROM node:26-alpine
 RUN apk upgrade --no-cache && apk add --no-cache su-exec
 WORKDIR /app
 COPY package.json package-lock.json ./
